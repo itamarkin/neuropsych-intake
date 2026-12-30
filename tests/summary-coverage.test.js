@@ -93,5 +93,5 @@ test('family history is generated in section 2 and not section 3', () => {
 test('informant identity is made explicit for proxy and joint completion', () => {
   assert.match(summary, /השאלון מולא על ידי בן משפחה או אדם קרוב/);
   assert.match(summary, /השאלון מולא במשותף/);
-  assert.match(summary, /אינו מוצג כדיווח ישיר של הנבדק/ת/);
+  assert.ok(summary.includes('אינו מוצג כדיווח ישיר של הנבדק/ת'));
 });
