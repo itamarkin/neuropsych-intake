@@ -76,3 +76,22 @@ test('the seven report content blocks are present in the expected order', () => 
   assert.ok(positions.every(p => p >= 0), 'One or more required report blocks are missing.');
   assert.deepEqual([...positions].sort((a,b) => a-b), positions, 'Report blocks are not in the required order.');
 });
+
+test('unknown medical answers are preserved rather than treated as negative answers', () => {
+  assert.match(summary, /const no=v=>!v\|\|\['אין אף אחד','לא','אין'\]\.includes\(v\)/);
+  assert.doesNotMatch(summary, /const no=v=>[^;]*'לא יודע\/ת'/);
+});
+
+test('family history is generated in section 2 and not section 3', () => {
+  const familyParagraph = summary.indexOf("NP('רקע משפחתי'");
+  const section2 = summary.indexOf("H('2. רקע אישי, התפתחותי ומשפחתי')");
+  const section3 = summary.indexOf("H('3. אירוע הפגיעה ומהלכה עד היום')");
+  assert.ok(familyParagraph > section2 && familyParagraph < section3);
+  assert.doesNotMatch(summary.slice(section3), /רקע משפחתי/);
+});
+
+test('informant identity is made explicit for proxy and joint completion', () => {
+  assert.match(summary, /השאלון מולא על ידי בן משפחה או אדם קרוב/);
+  assert.match(summary, /השאלון מולא במשותף/);
+  assert.match(summary, /אינו מוצג כדיווח ישיר של הנבדק/ת/);
+});
