@@ -781,6 +781,7 @@ function summary(out){
  H('1. פסקת פתיחה');
  const NP=(label,parts)=>{const t=parts.filter(x=>x&&String(x).trim()).join(' ');if(!t)return;box.append($('p',{className:'narrative'},[$('strong',{textContent:label+': '}),document.createTextNode(t)]))};
  const clean=a=>a.filter(x=>x!==undefined&&x!==null&&String(x).trim()).map(x=>String(x).trim());
+ NP('תמצית הפנייה והרקע',[RS]);
  const F=l=>V(l), C=l=>S(l), has=l=>!!F(l)||C(l).length>0;
  const choiceText=l=>{const q=qf(l);if(!q||hid(q))return '';const e=q._e,ins=[...e.querySelectorAll('input[type=checkbox],input[type=radio]')],tx=[...e.querySelectorAll('input[type=text]')];return clean(q.o.map((o,j)=>{if(!ins[j]||!ins[j].checked)return '';const d=tx.find(x=>x._i===ins[j]);return AH.test(o)&&d&&d.value.trim()?d.value.trim():o})).join(', ')};
  const dateText=r=>r.cells&&r.cells[0]?r.cells[0]+' — ':'';
@@ -848,7 +849,6 @@ function summary(out){
  const jobs=life.filter(r=>r.ty=='עבודה').map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
  const events=life.filter(r=>['אירוע משמעותי','תקופה אחרת'].includes(r.ty)).map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
  NP('שירות, תעסוקה ואירועים משמעותיים',[service.length?'במהלך השירות הצבאי או הלאומי: '+service.join('. ')+'.':'',jobs.length?'בתחום התעסוקתי: '+jobs.join('. ')+'.':'',C('מצב תעסוקתי כיום').length?'המצב התעסוקתי הנוכחי: '+C('מצב תעסוקתי כיום')[0]+(F('אם לא עובד/ת: ממתי ומדוע')?' ('+F('אם לא עובד/ת: ממתי ומדוע')+')')+'.':'',F('פרופיל צבאי')?'פרופיל צבאי: '+F('פרופיל צבאי')+'.':'',C('חשיפה').length?'דווחה '+choiceText('חשיפה')+'.':'',events.length?'אירועים ותקופות נוספות: '+events.join('. ')+'.':'']);
- NP('רקע משפחתי ורפואי במשפחה',familyHistory.length?[familyHistory.join('; ')+'.']:[]);
  H('3. אירוע הפגיעה ומהלכה עד היום');
  NP('מהלך הקשיים והשינוי בתפקוד',onset.length?[onset.join('; ')+'.']:[]);
  const medical=MC.map(m=>(m.y?'בשנת '+m.y+': ':'')+m.a+' — '+m.t);
@@ -857,6 +857,7 @@ function summary(out){
   C('היסטוריה במשפחה (הורים, אחים, ילדים)').length&&'היסטוריה רפואית או נפשית במשפחה: '+choiceText('היסטוריה במשפחה (הורים, אחים, ילדים)'),
   F('משפחה: מי ומתי'),
  ]);
+ NP('רקע משפחתי ורפואי במשפחה',familyHistory.length?[familyHistory.join('; ')+'.']:[]);
  const previousAssessments=clean([
   C('אבחונים קודמים').length&&'אבחונים קודמים: '+choiceText('אבחונים קודמים'),
   F('אבחונים: שנה וממצאים עיקריים')
