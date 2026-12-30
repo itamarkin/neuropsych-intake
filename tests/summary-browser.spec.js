@@ -264,17 +264,17 @@ test('[structure] steps and touched preserve their pre-wrapper section behavior'
 
 test('[draft] saved answers survive refresh in list and card modes', async ({ page }) => {
   await openApp(page, { clearStorage: false });
-  const name = page.locator('#form .q[data-l="שם מלא"] input[type="text"]');
+  const name = page.locator('#form > section[data-s="0"] .q[data-l="שם מלא"] input[type="text"]');
   await name.fill('טיוטה במצב רשימה');
   await expect(page.locator('#sv')).toContainText('נשמר');
   await page.reload();
   await expect(page.locator('#go1')).toBeVisible();
   await page.locator('#go1').click();
-  await expect(page.locator('#form .q[data-l="שם מלא"] input[type="text"]')).toHaveValue('טיוטה במצב רשימה');
+  await expect(page.locator('#form > section[data-s="0"] .q[data-l="שם מלא"] input[type="text"]')).toHaveValue('טיוטה במצב רשימה');
 
   await page.locator('#vm').click();
   await expect(page.locator('body')).toHaveClass(/cardmode/);
-  const nameAfterMode = page.locator('#form .q[data-l="שם מלא"] input[type="text"]');
+  const nameAfterMode = page.locator('#form > section[data-s="0"] .q[data-l="שם מלא"] input[type="text"]');
   await advanceByNextUntil(page, () => nameAfterMode.isVisible(), 60, 'name field in card mode');
   await nameAfterMode.fill('טיוטה במצב כרטיסיות');
   await expect(page.locator('#sv')).toContainText('נשמר');
@@ -283,7 +283,7 @@ test('[draft] saved answers survive refresh in list and card modes', async ({ pa
   await expect(page.locator('body')).toHaveClass(/cardmode/);
   await page.locator('#go1').click();
   await expect(page.locator('body')).toHaveClass(/cardmode/);
-  const restoredName = page.locator('#form .q[data-l="שם מלא"] input[type="text"]');
+  const restoredName = page.locator('#form > section[data-s="0"] .q[data-l="שם מלא"] input[type="text"]');
   await advanceByNextUntil(page, () => restoredName.isVisible(), 60, 'restored name field in card mode');
   await expect(restoredName).toHaveValue('טיוטה במצב כרטיסיות');
 });
