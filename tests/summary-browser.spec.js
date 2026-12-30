@@ -4,6 +4,7 @@ import { test, expect } from '@playwright/test';
 
 
 async function openApp(page) {
+  await page.addInitScript(() => { addEventListener('error', e => console.log('SCRIPT_ERROR_LOCATION:', e.message, e.filename, e.lineno, e.colno)); });
   page.on('pageerror', error => console.log('PAGEERROR:', error.stack || error.message));
   page.on('console', message => { if (message.type() === 'error') console.log('BROWSER CONSOLE:', message.text()); });
   await page.goto('http://127.0.0.1:4173/index.html');
