@@ -63,7 +63,11 @@ async function selectChoice(page, label, choice) {
 async function makeSummary(page) {
   const lastSection = page.locator('#form > section[data-s="10"]');
   const lastHeading = (await lastSection.locator(':scope > h2').innerText()).trim();
-  await page.locator('#mn button').nth(10).click();
+  await page.locator('#mn button').filter({ has: page.locator('span.t') }).evaluateAll((buttons, title) => {
+    const button = buttons.find(item => item.title === title);
+    if (!button) throw new Error('Section menu button not found: ' + title);
+    button.click();
+  }, lastHeading);
   await expect(lastSection).toHaveClass(/on/);
   await expect(lastSection.getByText('אני מצהיר/ה כי', { exact: true })).toBeVisible();
   await expect(lastSection.locator('input[data-l="שם מלא"]')).toBeVisible();
