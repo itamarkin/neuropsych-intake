@@ -62,19 +62,32 @@ test('shared question types have explicit summary collectors', () => {
   assert.match(summary, /function summary\(out\)/);
 });
 
-test('the seven report content blocks are present in the expected order', () => {
+test('the six report sections are present in the expected order', () => {
   const headings = [
-    '1. פסקת פתיחה',
-    '2. רקע אישי, התפתחותי ומשפחתי',
-    '3. אירוע הפגיעה ומהלכה עד היום',
-    '4. אבחונים קודמים',
-    '5. תלונות',
-    '6. סדר יום ומצב כיום',
-    '7. שאיפות ומטרות'
+    'פסקת פתיחה',
+    'רקע אישי, התפתחותי ומשפחתי',
+    'אירוע הפגיעה ומהלכה עד היום',
+    'אבחונים קודמים',
+    'תלונות',
+    'סדר יום, מצב כיום ושאיפות'
   ];
   const positions = headings.map(h => summary.indexOf("H('" + h + "')"));
-  assert.ok(positions.every(p => p >= 0), 'One or more required report blocks are missing.');
-  assert.deepEqual([...positions].sort((a,b) => a-b), positions, 'Report blocks are not in the required order.');
+  assert.ok(positions.every(p => p >= 0), 'One or more required report sections are missing.');
+  assert.deepEqual([...positions].sort((a,b) => a-b), positions, 'Report sections are not in the required order.');
+});
+
+test('the added personal and routine details are routed to their matching report sections', () => {
+  const section2 = summary.indexOf("H('רקע אישי, התפתחותי ומשפחתית')");
+  const section3 = summary.indexOf("H('אירוע הפגיעה ומהלכה עד היום')");
+  const section6 = summary.indexOf("H('סדר יום, מצב כיום ושאיפות')");
+  const detailed = summary.indexOf("H('מידע מפורט לעיון המאבחן')");
+  assert.ok(section2 >= 0 && section3 > section2 && section6 > section3 && detailed > section6);
+  const background = summary.slice(section2, section3);
+  const current = summary.slice(section6, detailed);
+  for (const label of ['שנת נישואים','שנת גירושים','יד דומיננטית','שנים בארץ וגיל תחילת עברית','רקע פלילי','פירוט (רקע פלילי)']) {
+    assert.ok(background.includes(label), 'Missing background detail: ' + label);
+  }
+  assert.ok(current.includes('תחומי עניין ותחביבים'), 'Hobbies must be in the current routine section.');
 });
 
 test('unknown medical answers are preserved rather than treated as negative answers', () => {
@@ -82,12 +95,12 @@ test('unknown medical answers are preserved rather than treated as negative answ
   assert.doesNotMatch(summary, /const no=v=>[^;]*'לא יודע\/ת'/);
 });
 
-test('family history is generated in section 2 and not section 3', () => {
-  const familyParagraph = summary.indexOf("NP('רקע משפחתי'");
-  const section2 = summary.indexOf("H('2. רקע אישי, התפתחותי ומשפחתי')");
-  const section3 = summary.indexOf("H('3. אירוע הפגיעה ומהלכה עד היום')");
+test('family history is generated in the personal and family background section', () => {
+  const familyParagraph = summary.indexOf("NP('רקע רפואי ונפשי במשפחה'");
+  const section2 = summary.indexOf("H('רקע אישי, התפתחותי ומשפחתי')");
+  const section3 = summary.indexOf("H('אירוע הפגיעה ומהלכה עד היום')");
   assert.ok(familyParagraph > section2 && familyParagraph < section3);
-  assert.doesNotMatch(summary.slice(section3), /רקע משפחתי/);
+  assert.doesNotMatch(summary.slice(section3), /NP\('רקע רפואי ונפשי במשפחה'/);
 });
 
 test('informant identity is made explicit for proxy and joint completion', () => {
