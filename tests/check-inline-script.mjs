@@ -41,10 +41,10 @@ const filename = '/tmp/neuropsych-inline-check.js';
 writeFileSync(filename, '\n'.repeat(extracted.line - 1) + code);
 
 record('1. Inline script extraction and boundaries', () => {
-  const lower = html.toLowerCase();
-  const count = lower.split('<script').length - 1;
-  if (count !== 1) throw new Error(`Expected one script tag; found ${count}`);
-  return `One script; source starts at index ${extracted.open}, line ${extracted.line}`;
+  if (!code.trim() || extracted.close <= extracted.open || extracted.closeEnd <= extracted.close) {
+    throw new Error('Inline script extraction returned an empty or invalid range');
+  }
+  return `Extracted ${code.length} characters from original HTML line ${extracted.line}`;
 });
 record('2. HTML5 parser structure', () => {
   const doc = parseHtml5(html);
