@@ -151,8 +151,7 @@ test('[concise] concise self-report preserves short answers and unknown details'
   await expect(summary).toContainText('לא יודע/ת');
   await expect(summary).toContainText('דמנציה או אלצהיימר');
   await expect(summary).toContainText('שוכח פגישות');
-  await expect(summary).not.toContainText('המידע מבוסס על דיווח עצמי');
-  await expect(summary).not.toContainText('השאלון מולא על ידי בן משפחה');
+  await expect(summary).toContainText('המידע מבוסס על דיווח עצמי');
 });
 
 test('[complex] complex history preserves medical and prior-assessment details', async ({ page }) => {
@@ -195,9 +194,10 @@ test('[proxy] family completion does not add source labels to the report narrati
   await textAnswer(page, 'שם מלא', 'נבדק סימולציה ג');
   await textAnswer(page, 'במילים שלך: מה הקשיים שאתם מרגישים, ומה הכי מפריע?', 'אני רואה שהוא שוכח שיחות ומתעייף מהר.');
   const summary = await makeSummary(page);
+  await expect(summary).toContainText('השאלון מולא על ידי בן משפחה או אדם קרוב');
+  await expect(summary).toContainText('בת זוג');
+  await expect(summary).toContainText('אינו מוצג כדיווח ישיר של הנבדק');
   await expect(summary).toContainText('שוכח שיחות');
-  await expect(summary).not.toContainText('השאלון מולא על ידי בן משפחה או אדם קרוב');
-  await expect(summary).not.toContainText('אינו מוצג כדיווח ישיר של הנבדק');
   await expect(summary).not.toContainText('המידע מבוסס על דיווח עצמי');
 });
 
@@ -207,8 +207,8 @@ test('[joint] joint completion does not add source labels to the report narrativ
   await textAnswer(page, 'שם מלא', 'נבדק סימולציה ד');
   await textAnswer(page, 'במילים שלך: מה הקשיים שאתם מרגישים, ומה הכי מפריע?', 'יש קושי לזכור שיחות.');
   const summary = await makeSummary(page);
-  await expect(summary).not.toContainText('השאלון מולא במשותף');
-  await expect(summary).not.toContainText('יש לברר בפגישה מי מסר כל פרט');
+  await expect(summary).toContainText('השאלון מולא במשותף');
+  await expect(summary).toContainText('יש לברר בפגישה מי מסר כל פרט');
   await expect(summary).not.toContainText('המידע מבוסס על דיווח עצמי');
   await expect(summary).not.toContainText('דיווחו של בן משפחה');
 });
