@@ -45,8 +45,8 @@ async function advanceByNextUntil(page, isDone, limit = 60, description = 'targe
     const one = document.querySelector('#one, .onebox');
     return {
       activeSection: document.querySelector('#form > section[data-s].on')?.dataset.s ?? null,
-      cur: typeof cur === ' 'undefined' ? null : cur,
-      CI: typeof CI === ' 'undefined' ? null : CI,
+      cur: typeof cur !== 'undefined' ? cur : null,
+      CI: typeof CI !== 'undefined' ? CI : null,
       cardmode: document.body.classList.contains('cardmode'),
       nos: document.body.classList.contains('nos'),
       bodyClasses: document.body.className,
