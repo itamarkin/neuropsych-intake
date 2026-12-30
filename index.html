@@ -750,7 +750,6 @@ function summary(out){
  const no=v=>!v||['אין אף אחד','לא','לא יודע/ת','אין'].includes(v);
  // who
  const nm=V('שם מלא'),sx=S('מין')[0],f=sx=='נקבה',ag=ageOf(),fam=who();
- P(Jn([nm,ag&&((f?'בת ':sx=='זכר'?'בן ':'גיל ')+ag),S('יד דומיננטית')[0]&&('יד דומיננטית: '+S('יד דומיננטית')[0]),Jn([gmar(S('מצב משפחתי')[0],sx),V('שנת נישואים')&&'נישואים '+V('שנת נישואים'),V('שנת גירושים')&&'גירושים '+V('שנת גירושים')]),kidsText()&&'ילדים: '+kidsText()]).replace(/(.+)/,'$1.'));
  const G_=(m,w,n)=>f?w:sx=='זכר'?m:n,yr4_=v=>{const m=String(v||'').match(/\d{4}/);return m?+m[0]:0},andJ=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' ו'+a[a.length-1];
  // medical conditions with years (used in the opening and in the medical table)
  const MC=[];MEDY.forEach(l=>{const q=qf(l);if(!q||!q._e||hid(q))return;const Y={},cb=[...q._e.querySelectorAll('input[type=checkbox]')];q._e.querySelectorAll('.oyw').forEach(x=>{const v=x.querySelector('input').value.trim();if(v)Y[x._o]=v});
@@ -821,7 +820,6 @@ function summary(out){
   F('פירוט (רקע פלילי)')&&F('פירוט (רקע פלילי)')
  ]);
  NP('סיבת הפנייה והפניה לאבחון',referral.length?[referral.join('; ')+'.']:[]);
- NP('תמצית סיבת הפנייה ומהלך הקשיים',[RS]);
  H('2. רקע אישי, התפתחותי ומשפחתי');
  const onset=clean([
   C('מתי התחילו הקשיים שבגללם פנית לאבחון').length&&'מועד תחילת הקשיים: '+C('מתי התחילו הקשיים שבגללם פנית לאבחון')[0],
