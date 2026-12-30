@@ -24,8 +24,12 @@ async function question(page, label) {
   }, label);
   expect(found, `Question not found by its stable data-l value: ${label}`).not.toBeNull();
   const heading = (await page.locator(`#form > h2[data-s="${found.section}"]`).innerText()).trim();
-  await page.locator('#mn button').nth(found.section).click();
-  await expect(page.locator(`#form > [data-s="${found.section}"].on`).first(), `Section did not open: ${heading}`).toBeVisible();
+  await page.locator('#mn button').filter({ has: page.locator('span.t') }).evaluateAll((buttons, title) => {
+    const button = buttons.find(item => item.title === title);
+    if (!button) throw new Error('Section menu button not found: ' + title);
+    button.click();
+  }, heading);
+  await expect(page.locator(`#form > h2[data-s="${found.section}"].on`), `Section did not open: ${heading}`).toBeVisible();
   const q = page.locator('#form .q[data-l]').nth(found.index);
   await expect(q, `Question is hidden or unavailable: ${label}`).toBeVisible({ timeout: 4000 });
   return q;
