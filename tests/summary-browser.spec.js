@@ -17,57 +17,16 @@ async function openApp(page, { clearStorage = true } = {}) {
 }
 
 async function question(page, label) {
-  const matches = page.locator('#form > section[data-s] .q[data-l]').filter({
-    has: page.locator(`[data-l="${label.replace(/["\\]/g, '\\async function question(page, label) {
   const found = await page.locator('#form .q[data-l]').evaluateAll((items, wanted) => {
-    const index = items.findIndex(item => item.getAttribute('data-l') === wanted);
-    if (index < 0) return null;
-    const section = items[index].closest('section[data-s]');
-    return { index, section: section ? Number(section.dataset.s) : null };
+    const item = items.find(el => el.getAttribute('data-l') === wanted);
+    if (!item) return null;
+    const section = item.closest('section[data-s]');
+    const sectionItems = section ? [...section.querySelectorAll('.q[data-l]')] : [];
+    return { section: section ? Number(section.dataset.s) : null, index: sectionItems.indexOf(item) };
   }, label);
   expect(found, `Question not found by its stable data-l value: ${label}`).not.toBeNull();
-  expect(Number.isInteger(found.section), `Question has no section[data-s] ancestor: ${label}`).toBeTruthy();
-  const heading = (await page.locator(`#form > section[data-s="${found.section}"] > h2`).innerText()).trim();
-  await page.locator('#mn button').filter({ has: page.locator('span.t') }).evaluateAll((buttons, title) => {
-    const button = buttons.find(item => item.title === title);
-    if (!button) throw new Error('Section menu button not found: ' + title);
-    button.click();
-  }, heading);
-  await expect(page.locator(`#form > section[data-s="${found.section}"].on`), `Section did not open: ${heading}`).toBeVisible();
-  const q = page.locator('#form .q[data-l]').nth(found.index);
-  await expect(q, `Question is hidden or unavailable: ${label}`).toBeVisible({ timeout: 4000 });
-  return q;
-}')}"]`)
-  });
-  const count = await page.locator('#form > section[data-s] .q[data-l]').evaluateAll(
-    (items, wanted) => items.filter(item => item.getAttribute('data-l') === wanted).length,
-    label
-  );
-  expect(count, `Question not found by its stable data-l value: ${label}`).toBeGreaterThan(0);
-  const section = page.locator('#form > section[data-s]').filter({
-    has: page.locator(`.q[data-l="${label.replace(/["\\]/g, '\\async function question(page, label) {
-  const found = await page.locator('#form .q[data-l]').evaluateAll((items, wanted) => {
-    const index = items.findIndex(item => item.getAttribute('data-l') === wanted);
-    if (index < 0) return null;
-    const section = items[index].closest('section[data-s]');
-    return { index, section: section ? Number(section.dataset.s) : null };
-  }, label);
-  expect(found, `Question not found by its stable data-l value: ${label}`).not.toBeNull();
-  expect(Number.isInteger(found.section), `Question has no section[data-s] ancestor: ${label}`).toBeTruthy();
-  const heading = (await page.locator(`#form > section[data-s="${found.section}"] > h2`).innerText()).trim();
-  await page.locator('#mn button').filter({ has: page.locator('span.t') }).evaluateAll((buttons, title) => {
-    const button = buttons.find(item => item.title === title);
-    if (!button) throw new Error('Section menu button not found: ' + title);
-    button.click();
-  }, heading);
-  await expect(page.locator(`#form > section[data-s="${found.section}"].on`), `Section did not open: ${heading}`).toBeVisible();
-  const q = page.locator('#form .q[data-l]').nth(found.index);
-  await expect(q, `Question is hidden or unavailable: ${label}`).toBeVisible({ timeout: 4000 });
-  return q;
-}')}"]`)
-  }).first();
-  const sectionIndex = Number(await section.getAttribute('data-s'));
-  expect(Number.isInteger(sectionIndex), `Question has no section[data-s] ancestor: ${label}`).toBeTruthy();
+  expect(Number.isInteger(found.section) && found.index >= 0, `Question has no section[data-s] ancestor: ${label}`).toBeTruthy();
+  const section = page.locator(`#form > section[data-s="${found.section}"]`);
   const heading = (await section.locator(':scope > h2').innerText()).trim();
   await page.locator('#mn button').evaluateAll((buttons, title) => {
     const button = buttons.find(item => item.title === title);
@@ -75,30 +34,10 @@ async function question(page, label) {
     button.click();
   }, heading);
   await expect(section, `Section did not open: ${heading}`).toHaveClass(/on/);
-  const q = section.locator(`.q[data-l="${label.replace(/["\\]/g, '\\async function question(page, label) {
-  const found = await page.locator('#form .q[data-l]').evaluateAll((items, wanted) => {
-    const index = items.findIndex(item => item.getAttribute('data-l') === wanted);
-    if (index < 0) return null;
-    const section = items[index].closest('section[data-s]');
-    return { index, section: section ? Number(section.dataset.s) : null };
-  }, label);
-  expect(found, `Question not found by its stable data-l value: ${label}`).not.toBeNull();
-  expect(Number.isInteger(found.section), `Question has no section[data-s] ancestor: ${label}`).toBeTruthy();
-  const heading = (await page.locator(`#form > section[data-s="${found.section}"] > h2`).innerText()).trim();
-  await page.locator('#mn button').filter({ has: page.locator('span.t') }).evaluateAll((buttons, title) => {
-    const button = buttons.find(item => item.title === title);
-    if (!button) throw new Error('Section menu button not found: ' + title);
-    button.click();
-  }, heading);
-  await expect(page.locator(`#form > section[data-s="${found.section}"].on`), `Section did not open: ${heading}`).toBeVisible();
-  const q = page.locator('#form .q[data-l]').nth(found.index);
-  await expect(q, `Question is hidden or unavailable: ${label}`).toBeVisible({ timeout: 4000 });
-  return q;
-}')}"]`).first();
+  const q = section.locator('.q[data-l]').nth(found.index);
   await expect(q, `Question is hidden or unavailable: ${label}. Check its prerequisite answer in this scenario.`).toBeVisible({ timeout: 4000 });
   return q;
 }
-
 async function advanceByNextUntil(page, isDone, limit = 100, description = 'target', diagnostic = false) {
   const state = () => page.evaluate(() => {
     const nxt = document.querySelector('#nxt');
