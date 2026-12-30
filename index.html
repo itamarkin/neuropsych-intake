@@ -169,7 +169,7 @@ body.cardmode .q.acc.cs .acch{pointer-events:none}body.cardmode .q.cs .sk{displa
 <div id="form"></div>
 <div id="pv"></div>
 <div id="end"><div id="pend"></div><div class="bar"><button class="p" id="snd" type="button">שליחת השאלון</button><button id="vw" type="button">צפייה במסמך לפני השליחה</button></div>
-<details class="more"><summary>עוד אפשרויות</summary><div class="bar"><button id="sndd" type="button">הורדת השאלון למכשיר</button><button id="wd" type="button">הורד קובץ Word</button><button id="pdf" type="button">הדפס או שמור כ-PDF</button></div><div class="bar"><button id="backup" type="button">גיבוי תשובות לקובץ</button><button id="import" type="button">שחזור מגיבוי</button><input id="importfile" type="file" accept="application/json,.json" style="display:none"></div><p class="pl">הגיבוי נשמר בקובץ במכשיר. שחזור מגיבוי מחליף את התשובות הפתוחות רק לאחר אישור.</p></details>
+<details class="more"><summary>עוד אפשרויות</summary><div class="bar"><button id="sndd" type="button">הורדת השאלון למכשיר</button><button id="wd" type="button">הורד קובץ Word</button><button id="pdf" type="button">הדפס או שמור כ-PDF</button></div><div class="bar"><button id="backup" type="button">גיבוי תשובות לקובץ</button><button id="import" type="button">שחזור מגיבוי</button><input id="importfile" type="file" accept="application/json,.json" style="display:none"></div><p class="pl">קובץ הגיבוי מכיל את כל התשובות, כולל פרטים מזהים. שמרו אותו במקום פרטי ומאובטח. שחזור מגיבוי מחליף את התשובות הפתוחות רק לאחר אישור.</p></details>
 <div class="note" id="sndn"><b>שליחה:</b> ״שליחת השאלון״ פותח את תפריט השיתוף של המכשיר, ושם בוחרים לאן לשלוח: מייל, ווטסאפ או כל אפליקציה אחרת. הקובץ מכיל את כל התשובות. אם תפריט השיתוף לא נפתח, הקובץ יורד למכשיר (לתיקיית ההורדות, ובאייפון לאפליקציית ״קבצים״), ואז מצרפים אותו להודעה. מי שמעדיף נייר יכול למצוא את ״הדפס או שמור כ-PDF״ תחת ״עוד אפשרויות״.</div>
 <div class="danger" id="clrz"><span>רוצים להתחיל מההתחלה? פעולה זו מוחקת את כל התשובות מהמכשיר.</span><button id="clr" type="button">נקה הכול</button></div></div>
 <div id="nav"><button id="prv" type="button">הקודם</button><span><span id="ptxt"></span> <b id="sv"></b></span><button id="nxt" class="p" type="button">הבא</button></div>
@@ -756,7 +756,7 @@ function summary(out){
   S(l).filter(o=>!no(o)).forEach(o=>{let t=o;if(o=='אחר'){const d=[...q._e.querySelectorAll('input[type=text]')].find(x=>x._i===cb[q.o.indexOf('אחר')]&&!x.classList.contains('oy'));t=d&&d.value?d.value:'אחר'}MC.push({a:l,t,y:Y[o]||'',n:yr4_(Y[o])})})});
  // flags for the clinician
  const keep=D.map((d,i)=>d._k&&d._k.querySelector('input').checked?d[0].replace(/^\d+\.\s*/,''):'').filter(Boolean),FL=[];
- if(fam.m)FL.push('מולא '+(fam.m=='f'?'על ידי בן משפחה או אדם קרוב':'במילוי משותף')+(V('אם לא המאובחן/ת: שם וקרבה')?' ('+V('אם לא המאובחן/ת: שם וקרבה')+')':''));
+ if(fam.m)FL.push('מולא '+(fam.m=='f'?'על ידי בן משפחה או אדם קרוב':'במילוי משותף')+(V('אם לא המאובחן/ת: שם וקרבה')?' ('+V('אם לא המאובחן/ת: שם וקרבה')+')':''));else FL.push('המידע מבוסס על דיווח עצמי');
  if(V('אם מולא בסיוע אחר: שם וקרבה'))FL.push('מולא בסיוע: '+V('אם מולא בסיוע אחר: שם וקרבה'));if(keep.length)FL.push('להשלמה בפגישה: '+keep.join(', '));
  if(FL.length)box.prepend($('p',{className:'flag',textContent:FL.join('. ')+'.'}));
  // work
