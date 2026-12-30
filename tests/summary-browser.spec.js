@@ -4,9 +4,14 @@ import { test, expect } from '@playwright/test';
 
 
 async function openApp(page) {
+  page.on('pageerror', error => console.log('PAGEERROR:', error.message));
+  page.on('console', message => { if (message.type() === 'error') console.log('BROWSER CONSOLE:', message.text()); });
   await page.goto('http://127.0.0.1:4173/index.html');
+  console.log('BEFORE START:', await page.locator('#form').innerHTML());
   await page.locator('#go1').click();
-  await page.waitForSelector('#form h2', { state: 'attached' });
+  await page.waitForTimeout(500);
+  console.log('AFTER START:', (await page.locator('#form').innerHTML()).slice(0,1200));
+  await expect(page.locator('#form h2').first()).toBeAttached({timeout:5000});
   await expect(page.locator('#form .q[data-l]').first()).toBeVisible();
 }
 async function textAnswer(page, label, value) {
