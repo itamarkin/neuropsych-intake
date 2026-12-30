@@ -165,10 +165,12 @@ test('[cardmode] card navigation respects hidden fields and reaches the declarat
   await expect(first).toHaveClass(/on/);
   const siblings = first.locator('.q[data-l="מספר אחים ואחיות (לא כולל אותך)"] input');
   const birthOrder = first.locator('.q[data-l="במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)"]');
+  for (let i = 0; i < 40 && !(await siblings.isVisible()); i++) await page.locator('#nxt').click();
+  await expect(siblings).toBeVisible();
   await siblings.fill('2');
-  await expect(birthOrder).toBeVisible();
+  await expect(birthOrder).not.toHaveAttribute('data-hide');
   await siblings.fill('0');
-  await expect(birthOrder).toBeHidden();
+  await expect(birthOrder).toHaveAttribute('data-hide', '');
   await page.locator('#mn button').nth(1).click();
   await expect(page.locator('#form > section[data-s="1"].on')).toBeVisible();
   await page.locator('#mn button').nth(10).click();
