@@ -23,7 +23,10 @@ async function question(page, label) {
     return { index, section: Number(items[index].dataset.s) };
   }, label);
   expect(found, `Question not found by its stable data-l value: ${label}`).not.toBeNull();
-  await page.locator('#mn button').nth(found.section).click();
+  const heading = (await page.locator(`#form > h2[data-s="${found.section}"]`).innerText()).trim();
+  const menuButton = page.locator('#mn button').filter({ has: page.locator('span.t') }).filter({ hasText: heading.replace(/^\\d+\\.\\s*/, '') }).first();
+  await menuButton.click();
+  await expect(page.locator(`#form > [data-s="${found.section}"].on`).first(), `Section did not open: ${heading}`).toBeVisible();
   const q = page.locator('#form .q[data-l]').nth(found.index);
   await expect(q, `Question is hidden or unavailable: ${label}`).toBeVisible({ timeout: 4000 });
   return q;
@@ -44,7 +47,9 @@ async function selectChoice(page, label, choice) {
 }
 
 async function makeSummary(page) {
-  await page.locator('#mn button').nth(10).click();
+  const lastHeading = (await page.locator('#form > h2[data-s="10"]').innerText()).trim();
+  await page.locator('#mn button').filter({ hasText: lastHeading.replace(/^\\d+\\.\\s*/, '') }).first().click();
+  await expect(page.locator('#form > [data-s="10"].on').first()).toBeVisible();
   await expect(page.locator('#vw')).toBeVisible();
   await page.locator('#vw').click();
   await expect(page.locator('#pvw')).toBeVisible();
