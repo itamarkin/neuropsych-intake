@@ -756,8 +756,11 @@ function summary(out){
   S(l).filter(o=>!no(o)).forEach(o=>{let t=o;if(o=='אחר'){const d=[...q._e.querySelectorAll('input[type=text]')].find(x=>x._i===cb[q.o.indexOf('אחר')]&&!x.classList.contains('oy'));t=d&&d.value?d.value:'אחר'}MC.push({a:l,t,y:Y[o]||'',n:yr4_(Y[o])})})});
  // flags for the clinician
  const keep=D.map((d,i)=>d._k&&d._k.querySelector('input').checked?d[0].replace(/^\d+\.\s*/,''):'').filter(Boolean),FL=[];
- if(fam.m)FL.push('מולא '+(fam.m=='f'?'על ידי בן משפחה או אדם קרוב':'במילוי משותף')+(V('אם לא המאובחן/ת: שם וקרבה')?' ('+V('אם לא המאובחן/ת: שם וקרבה')+')':''));else FL.push('המידע מבוסס על דיווח עצמי');
- if(V('אם מולא בסיוע אחר: שם וקרבה'))FL.push('מולא בסיוע: '+V('אם מולא בסיוע אחר: שם וקרבה'));if(keep.length)FL.push('להשלמה בפגישה: '+keep.join(', '));
+ if(fam.m=='f')FL.push('השאלון מולא על ידי בן משפחה או אדם קרוב'+(V('אם לא המאובחן/ת: שם וקרבה')?' ('+V('אם לא המאובחן/ת: שם וקרבה')+')':'')+'. המידע בתקציר מבוסס על דיווחו/ה, ואינו מוצג כדיווח ישיר של הנבדק/ת');
+ else if(fam.m=='j')FL.push('השאלון מולא במשותף. יש לברר בפגישה מי מסר כל פרט, במיוחד כאשר יש הבדלים בין נקודות המבט');
+ else FL.push('המידע מבוסס על דיווח עצמי');
+ if(V('אם מולא בסיוע אחר: שם וקרבה'))FL.push('מולא בסיוע: '+V('אם מולא בסיוע אחר: שם וקרבה'));
+ if(keep.length)FL.push('להשלמה בפגישה: '+keep.join(', '));
  if(FL.length)box.prepend($('p',{className:'flag',textContent:FL.join('. ')+'.'}));
  // work
  const WK=tcards().filter(o=>tfull(o)&&o.ty=='עבודה'&&!/^לא /.test(o.kd)).sort((a,b)=>(+a.y1||0)-(+b.y1||0)),lw=WK[WK.length-1],st=S('מצב תעסוקתי כיום')[0],WT=[];
