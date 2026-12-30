@@ -84,7 +84,12 @@ test('the added personal and routine details are routed to their matching report
   assert.ok(section2 >= 0 && section3 > section2 && section6 > section3 && detailed > section6);
   const background = summary.slice(section2, section3);
   const current = summary.slice(section6, detailed);
-  for (const label of ['שנת נישואים','שנת גירושים','יד דומיננטית','שנים בארץ וגיל תחילת עברית','רקע פלילי','פירוט (רקע פלילי)']) {
+  // Marriage/divorce years are collected into personalDetails before the section
+  // is assembled, so verify the actual field-to-narrative mapping rather than requiring
+  // the raw question label to appear inside the section-building code.
+  assert.match(summary, /F\('שנת נישואים'\)\s*&&\s*'שנת נישואים: '\s*\+\s*F\('שנת נישואים'\)/);
+  assert.match(summary, /F\('שנת גירושים'\)\s*&&\s*'שנת גירושים: '\s*\+\s*F\('שנת גירושים'\)/);
+  for (const label of ['יד דומיננטית','שנים בארץ וגיל תחילת עברית','רקע פלילי','פירוט (רקע פלילי)']) {
     assert.ok(background.includes(label), 'Missing background detail: ' + label);
   }
   assert.ok(current.includes('תחומי עניין ותחביבים'), 'Hobbies must be in the current routine section.');
