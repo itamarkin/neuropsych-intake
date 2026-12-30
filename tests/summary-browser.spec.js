@@ -3,13 +3,13 @@ import { test, expect } from '@playwright/test';
 const BASE = 'http://127.0.0.1:4173/index.html';
 const errors = new WeakMap();
 
-async function openApp(page) {
+async function openApp(page, { clearStorage = true } = {}) {
   errors.set(page, []);
   page.on('pageerror', error => errors.get(page).push(error.stack || error.message));
   page.on('console', message => {
     if (message.type() === 'error') errors.get(page).push('console: ' + message.text());
   });
-  await page.addInitScript(() => localStorage.clear());
+  if (clearStorage) await page.addInitScript(() => localStorage.clear());
   await page.goto(BASE);
   await expect(page.locator('#go1')).toBeVisible();
   await page.locator('#go1').click();
@@ -20,9 +20,11 @@ async function question(page, label) {
   const found = await page.locator('#form .q[data-l]').evaluateAll((items, wanted) => {
     const index = items.findIndex(item => item.getAttribute('data-l') === wanted);
     if (index < 0) return null;
-    return { index, section: Number(items[index].dataset.s) };
+    const section = items[index].closest('section[data-s]');
+    return { index, section: section ? Number(section.dataset.s) : null };
   }, label);
   expect(found, `Question not found by its stable data-l value: ${label}`).not.toBeNull();
+  expect(Number.isInteger(found.section), `Question has no section[data-s] ancestor: ${label}`).toBeTruthy();
   const heading = (await page.locator(`#form > section[data-s="${found.section}"] > h2`).innerText()).trim();
   await page.locator('#mn button').filter({ has: page.locator('span.t') }).evaluateAll((buttons, title) => {
     const button = buttons.find(item => item.title === title);
@@ -33,6 +35,15 @@ async function question(page, label) {
   const q = page.locator('#form .q[data-l]').nth(found.index);
   await expect(q, `Question is hidden or unavailable: ${label}`).toBeVisible({ timeout: 4000 });
   return q;
+}
+
+async function advanceByNextUntil(page, isDone, limit = 60, description = 'target') {
+  for (let clicks = 0; clicks < limit; clicks++) {
+    if (await isDone()) return clicks;
+    await page.locator('#nxt').click();
+  }
+  if (await isDone()) return limit;
+  throw new Error(`Could not reach ${description} after ${limit} clicks on #nxt`);
 }
 
 async function textAnswer(page, label, value) {
@@ -165,17 +176,110 @@ test('[cardmode] card navigation respects hidden fields and reaches the declarat
   await expect(first).toHaveClass(/on/);
   const siblings = first.locator('.q[data-l="מספר אחים ואחיות (לא כולל אותך)"] input');
   const birthOrder = first.locator('.q[data-l="במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)"]');
-  for (let i = 0; i < 40 && !(await siblings.isVisible()); i++) await page.locator('#nxt').click();
+  await advanceByNextUntil(page, () => siblings.isVisible(), 60, 'sibling count question');
   await expect(siblings).toBeVisible();
   await siblings.fill('2');
   await expect(birthOrder).not.toHaveAttribute('data-hide');
   await siblings.fill('0');
   await expect(birthOrder).toHaveAttribute('data-hide', '');
-  await page.locator('#mn button').nth(1).click();
-  await expect(page.locator('#form > section[data-s="1"].on')).toBeVisible();
+  const secondSection = page.locator('#form > section[data-s="1"]');
+  await advanceByNextUntil(page, () => secondSection.evaluate(el => el.classList.contains('on')), 60, 'second section');
+  await expect(secondSection).toHaveClass(/on/);
   await page.locator('#mn button').nth(10).click();
   const finalSection = page.locator('#form > section[data-s="10"]');
   await expect(finalSection).toHaveClass(/on/);
   await expect(finalSection.getByText('אני מצהיר/ה כי', { exact: true })).toBeVisible();
   await expect(finalSection.locator('input[data-l="שם מלא"]')).toBeVisible();
+});
+
+test('[structure] steps and touched preserve their pre-wrapper section behavior', async ({ page }) => {
+  await openApp(page);
+  const compare = async () => page.evaluate(() => {
+    const normalize = (steps, section) => steps.map(step => ({
+      els: step.els.map(el => [...section.children].indexOf(el)),
+      g: step.g ? [...section.children].indexOf(step.g) : null,
+      row: step.row ? [...step.g.querySelectorAll('.row.gi')].indexOf(step.row) : null,
+      j: step.j ?? null
+    }));
+    const legacySteps = section => {
+      const S = []; let pn = [];
+      [...section.children].forEach(e => {
+        if (e.tagName === 'H2' || e.classList.contains('smeta') || e.classList.contains('fam') ||
+            e.classList.contains('kq') || e.classList.contains('onebox')) return;
+        if (e.classList.contains('note') || e.tagName === 'H3') { pn.push(e); return; }
+        if (e.hasAttribute('data-hide')) return;
+        const sk = e.querySelector('.skip');
+        if (sk) {
+          if (sk.checked) { S.push({ els: [...pn, e], g: e }); pn = []; return; }
+          [...e.querySelectorAll('.row.gi')].forEach((r, j) =>
+            S.push({ els: j ? [e] : [...pn, e], g: e, row: r, j }));
+          pn = []; return;
+        }
+        S.push({ els: [...pn, e] }); pn = [];
+      });
+      if (pn.length) S.push({ els: pn });
+      return S;
+    };
+    const legacyTouched = section => [...section.querySelectorAll('input,select,textarea')]
+      .some(x => !x.dataset.nt && ((x.type === 'checkbox' || x.type === 'radio') ? x.checked : x.value));
+    return [...document.querySelectorAll('#form > section[data-s]')].map(section => {
+      const i = Number(section.dataset.s);
+      return {
+        section: i,
+        stepsMatch: JSON.stringify(normalize(steps(i), section)) === JSON.stringify(normalize(legacySteps(section), section)),
+        touchedMatches: touched(i) === legacyTouched(section),
+        actualStepCount: steps(i).length,
+        expectedStepCount: legacySteps(section).length
+      };
+    });
+  });
+  const initial = await compare();
+  expect(initial).toHaveLength(11);
+  for (const section of initial) {
+    expect(section.stepsMatch, `steps() differs in section ${section.section}`).toBeTruthy();
+    expect(section.touchedMatches, `touched() differs in section ${section.section}`).toBeTruthy();
+    expect(section.actualStepCount).toBe(section.expectedStepCount);
+  }
+  const firstText = page.locator('#form > section[data-s="0"] input[type="text"]').first();
+  await firstText.fill('בדיקת touched');
+  const afterInput = await compare();
+  for (const section of afterInput) {
+    expect(section.stepsMatch, `steps() changed unexpectedly in section ${section.section}`).toBeTruthy();
+    expect(section.touchedMatches, `touched() changed unexpectedly in section ${section.section}`).toBeTruthy();
+  }
+  const skip = page.locator('#form > section[data-s] .skip').first();
+  if (await skip.count()) {
+    await skip.check();
+    const afterSkip = await compare();
+    for (const section of afterSkip) {
+      expect(section.stepsMatch, `steps() differs after skip toggle in section ${section.section}`).toBeTruthy();
+      expect(section.touchedMatches, `touched() differs after skip toggle in section ${section.section}`).toBeTruthy();
+    }
+  }
+});
+
+test('[draft] saved answers survive refresh in list and card modes', async ({ page }) => {
+  await openApp(page, { clearStorage: false });
+  const name = page.locator('#form input[data-l="שם מלא"]');
+  await name.fill('טיוטה במצב רשימה');
+  await expect(page.locator('#sv')).toContainText('נשמר');
+  await page.reload();
+  await expect(page.locator('#go1')).toBeVisible();
+  await page.locator('#go1').click();
+  await expect(page.locator('#form input[data-l="שם מלא"]')).toHaveValue('טיוטה במצב רשימה');
+
+  await page.locator('#vm').click();
+  await expect(page.locator('body')).toHaveClass(/cardmode/);
+  const nameAfterMode = page.locator('#form input[data-l="שם מלא"]');
+  await advanceByNextUntil(page, () => nameAfterMode.isVisible(), 60, 'name field in card mode');
+  await nameAfterMode.fill('טיוטה במצב כרטיסיות');
+  await expect(page.locator('#sv')).toContainText('נשמר');
+  await page.reload();
+  await expect(page.locator('#go1')).toBeVisible();
+  await expect(page.locator('body')).toHaveClass(/cardmode/);
+  await page.locator('#go1').click();
+  await expect(page.locator('body')).toHaveClass(/cardmode/);
+  const restoredName = page.locator('#form input[data-l="שם מלא"]');
+  await advanceByNextUntil(page, () => restoredName.isVisible(), 60, 'restored name field in card mode');
+  await expect(restoredName).toHaveValue('טיוטה במצב כרטיסיות');
 });
