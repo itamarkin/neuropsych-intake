@@ -33,14 +33,14 @@ button.p{background:var(--acc);color:#fff;font-weight:600}
 #pb{height:8px;background:#dfe7ee;border-radius:4px;overflow:hidden}#pf{height:100%;width:0;background:var(--acc);transition:width .3s}
 #mn{display:flex;gap:4px;overflow-x:auto;padding:4px 0}#mn button{flex:none;min-width:0;padding:3px 8px;margin:0;white-space:nowrap;font-size:1rem;line-height:1.25;border-radius:12px;display:flex;flex-direction:column;align-items:center}#mn .t{font-size:.6rem;font-weight:400}
 #mn button.on{background:var(--acc);color:#fff}#mn button.dn{border-color:#2e7d32}
-#form>[data-s]{display:none}#form>[data-s].on{display:block}
+#form>section[data-s]{display:none}#form>section[data-s].on{display:block}
 .skd .row{display:none}
 #nav{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 16px;margin:12px -16px 0}
 #nav span{font-size:.85rem;color:var(--mut);text-align:center}#nav button{margin:0}#nav button:disabled{opacity:.4}
 #dlg{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;z-index:9;padding:16px}#dlg>div{background:#fff;border-radius:8px;padding:16px;max-width:460px}
 #toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:var(--acc);color:#fff;padding:8px 14px;border-radius:18px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:8}#toast.on{opacity:1}
 .calm{background:#eaf4ec;border-color:#b9d9bf;color:var(--ink);font-size:1.02rem;line-height:1.7;padding:12px 14px;margin:12px 0}.how h2{margin:20px 0 6px}.how ul{list-style:none;padding:0;margin:0}.how li{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0;line-height:1.7}
-#form>[data-hide]{display:none!important}
+#form>section>[data-hide]{display:none!important}
 #acc{display:flex;gap:6px;justify-content:space-between;align-items:center;margin-bottom:4px}.ab{display:flex;gap:6px}.ab button{background:#fff;color:var(--mut);border-color:var(--line)}#acc #hm{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600;padding:4px 14px;font-size:.85rem}#acc button{padding:2px 10px;margin:0;font-size:.8rem}#sv{color:#2e7d32;font-weight:600}
 body.hc{--ink:#000;--mut:#111;--line:#444;--bg:#fff;--acc:#003366}body.hc .q,body.hc .note,body.hc details{border-color:#000}
 .og{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 10px}.og label.o{margin:2px 0}.og .long,.og input[type=text]{grid-column:1/-1}
@@ -106,8 +106,8 @@ body.typ #top{position:static}body.typ #nav{display:none}
 #emb{background:#eef6ee;border:1px solid #bcdcbc;border-radius:10px;padding:12px 14px;margin:12px 0;line-height:1.6}
 .mode{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:14px 0}.mode .bar{margin:8px 0 4px}.mode .pill{font-size:.95rem;padding:9px 14px}
 .wl{display:none}.wlb{display:contents}
-body.cardmode #form>.on:not(.cs):not(h2):not(.smeta):not(.fam){display:none}body.cardmode #form>.kq.on:not(.cs){display:none}body.cardmode .onebox{display:none!important}
-body.cardmode #form>.q.cs{padding:16px;font-size:1.06rem}body.cardmode #form>.q.cs>b{font-size:1.12rem;display:block;margin-bottom:6px}
+body.cardmode #form>section.on>:not(.cs):not(h2):not(.smeta):not(.fam){display:none}body.cardmode #form>section.on>.kq:not(.cs){display:none}body.cardmode .onebox{display:none!important}
+body.cardmode #form>section.on>.q.cs{padding:16px;font-size:1.06rem}body.cardmode #form>.q.cs>b{font-size:1.12rem;display:block;margin-bottom:6px}
 body.cardmode .q.cs .og{display:flex;flex-direction:column;gap:8px}body.cardmode .q.cs .og label.o{border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff;margin:0}
 body.cardmode .q.cs .og label.o:has(input:checked){border-color:var(--acc);background:#eef4fa}body.cardmode .q.cs .oyw{margin:0 14px}
 body.cardmode .q.cs .row.gi:not(.cr),body.cardmode .q.cs .gh{display:none}body.cardmode .q.cs .row.gi.cr{display:block;border:0;padding:6px 0}
@@ -390,12 +390,12 @@ const DESC={
 'תפקוד יומיומי':'כאן בודקים עד כמה אפשר להסתדר בפעולות היום-יום ומה השתנה לאחרונה. זה עוזר לנו להבין איך הקשיים משפיעים בפועל על החיים.',
 'רצונות ושאיפות':'אנחנו רוצים להכיר גם את מה שחשוב לך. כך ההמלצות בסוף האבחון יתאימו לא רק לקשיים אלא גם למטרות שלך.',
 'הצהרה':'אישור קצר שהבנתם את התהליך ושהמידע נכון ככל הידוע לכם.'};
-function render(){form.innerHTML='';D.forEach(([t,qs],i)=>{const add=e=>{e.dataset.s=i;e.style.setProperty('--sc',ACC[i]);e.style.setProperty('--st',TINT[i]);form.append(e)};add($('h2',{textContent:t}));
+function render(){form.innerHTML='';D.forEach(([t,qs],i)=>{const sec=$('section');sec.dataset.s=i;sec.style.setProperty('--sc',ACC[i]);sec.style.setProperty('--st',TINT[i]);const add=e=>sec.append(e);add($('h2',{textContent:t}));
  const ds=DESC[t.replace(/^\d+\.\s*/,'')];add($('div',{className:'smeta'},[...(ds?[$('details',{className:'why'},[$('summary',{textContent:'למה שואלים?'}),$('p',{textContent:ds})])]:[])]));
  if(i<D.length-1)add($('div',{className:'fam'}));
  let k=0;while(k<qs.length&&qs[k].k=='n'){const q=qs[k++],e=build(q);q._e=e;add(e)}
  if(i<D.length-1){const d=build({k:'k'});D[i]._k=d;add(d)}
- qs.slice(k).forEach(q=>{const e=build(q);q._e=e;add(e)})});vis()}
+ qs.slice(k).forEach(q=>{const e=build(q);q._e=e;add(e)});form.append(sec)});vis()}
 const DFS=['קריאה, כתיבה או חשבון','קשב והתארגנות','חברתיים','רגשיים','התנהגותיים'],DFG=['לימודיים או מקצועיים','קשב והתארגנות','חברתיים','רגשיים','התנהגותיים'],SPO=['שיעורי עזר או הוראה מתקנת','חזרה על כיתה','אבחון או התאמות','ליווי רגשי (יועצת, פסיכולוג)'],NOWY=new Date().getFullYear(),HS=['מעל הממוצע','ממוצע','מתחת לממוצע','קשה מאוד'],HW=['טוב מאוד','טוב','בינוני','קשה'],HI=['לא','מעט','הרבה','לא בטוח/ה'];
 const TT={
 'בית ספר יסודי':{s:'יסודי',c:'#3a9a55',g:'s',nm:'שם בית הספר ויישוב',kl:'מסגרת',k:['רגילה','חינוך מיוחד','כיתה קטנה או מקדמת','אחר'],hl:'הישגים בלימודים',h:HS,so:1,e:['סיים/ה','עבר/ה בית ספר','נשר/ה'],df:1,dfo:DFS,sp:1,nt:'למשל: סיבת מעבר בית ספר, באיזו כיתה התחילו הקשיים'},
@@ -514,7 +514,7 @@ const ONE=(()=>{const ov=$('div',{id:'one'}),H=[['אין',''],['לפעמים','�
 // card mode: one question (or one item of a grid) per screen
 let CM=false,CI=0;
 function steps(i){const S=[];let pn=[];
- [...form.children].filter(e=>e.dataset.s==i).forEach(e=>{
+ const sec=form.querySelector('section[data-s="'+i+'"]');if(!sec)return;[...sec.children].forEach(e=>{
   if(e.tagName=='H2'||e.classList.contains('smeta')||e.classList.contains('fam')||e.classList.contains('kq')||e.classList.contains('onebox'))return;
   if(e.classList.contains('note')||e.tagName=='H3'){pn.push(e);return}
   if(e.hasAttribute('data-hide'))return;
@@ -571,10 +571,10 @@ function prog(){const t=D.map((_,i)=>touched(i));
  const n=t.filter(Boolean).length;document.getElementById('pf').style.width=n/D.length*100+'%';
  document.getElementById('ptxt').textContent='סעיף '+(cur+1)+' מתוך '+D.length+', מולאו '+n;if(CM&&!document.body.classList.contains('cv')){const S=steps(cur);if(S.length>1)document.getElementById('ptxt').textContent='סעיף '+(cur+1)+' מתוך '+D.length+' · שאלה '+(CI+1)+' מתוך '+S.length}
  chips.forEach((c,i)=>{c.textContent='';c.append($('span',{textContent:(t[i]?'✓ ':'')+(i+1)+(KEY[i]?'★':'')}),$('span',{className:'t',textContent:SHORT[i]}));c.classList.toggle('on',i==cur);c.classList.toggle('dn',t[i]);c.style.borderColor=ACC[i];c.style.background=i==cur?ACC[i]:'';if(i==cur&&c.scrollIntoView)c.scrollIntoView({inline:'center',block:'nearest'})})}
-function show(i){cur=i;const L=D.length-1;[...form.children].forEach(e=>e.classList.toggle('on',e.dataset.s==i));
+function show(i){cur=i;const L=D.length-1;form.querySelectorAll(':scope > section[data-s]').forEach(sec=>sec.classList.toggle('on',Number(sec.dataset.s)===i));
  document.getElementById('pv').style.display=(i==TL||i==L)?'':'none';document.getElementById('end').style.display=i==L?'':'none';
  document.getElementById('prv').disabled=i==0;document.getElementById('nxt').style.display=i==L?'none':'';prog();acc();if(i==TL)tref();if(i==L)pend();if(CM)cardDraw();setTh();scrollTo(0,0)}
-let SK=EMB&&EMB.meta&&EMB.meta.id?'q1f:'+EMB.meta.id:'q1';const touched=i=>[...form.children].filter(e=>e.dataset.s==i).some(e=>[...e.querySelectorAll('input,select,textarea')].some(x=>!x.dataset.nt&&((x.type=='checkbox'||x.type=='radio')?x.checked:x.value)));
+let SK=EMB&&EMB.meta&&EMB.meta.id?'q1f:'+EMB.meta.id:'q1';const touched=i=>{const sec=form.querySelector('section[data-s="'+i+'"]');return !!sec&&[...sec.querySelectorAll('input,select,textarea')].some(x=>!x.dataset.nt&&((x.type=='checkbox'||x.type=='radio')?x.checked:x.value))};
 function toast(m,ms){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),ms||2200)}
 const SV=2,ins=e=>[...e.querySelectorAll('input,textarea')],gv=x=>(x.type=='checkbox'||x.type=='radio')?+x.checked:x.value,setv=(x,v)=>{if(x.type=='checkbox'||x.type=='radio')x.checked=!!v;else x.value=v==null?'':v};
 function qkeys(){const K=[],n={};D.forEach(([t,qs],i)=>qs.forEach(q=>{if(!q._e||q.k=='n'||q.k=='h')return;const b=i+'|'+(q.l||q.k);n[b]=(n[b]||0)+1;K.push([b+'|'+n[b],q])}));return K}
