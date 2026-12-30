@@ -151,7 +151,8 @@ test('[concise] concise self-report preserves short answers and unknown details'
   await expect(summary).toContainText('לא יודע/ת');
   await expect(summary).toContainText('דמנציה או אלצהיימר');
   await expect(summary).toContainText('שוכח פגישות');
-  await expect(summary).toContainText('המידע מבוסס על דיווח עצמי');
+  await expect(summary).not.toContainText('המידע מבוסס על דיווח עצמי');
+  await expect(summary).not.toContainText('השאלון מולא על ידי בן משפחה');
 });
 
 test('[complex] complex history preserves medical and prior-assessment details', async ({ page }) => {
@@ -183,30 +184,31 @@ test('[complex] complex history preserves medical and prior-assessment details',
   await expect(summary).toContainText('2018');
   await expect(summary).toContainText('2024');
   await expect(summary).toContainText('זיכרון מילולי');
+  await expect(summary).not.toContainText('הציפייה מהאבחון:');
+  await expect(summary).not.toContainText('בתפקוד היומיומי תוארו:');
 });
 
-test('[proxy] family report is identified without claiming direct patient report', async ({ page }) => {
+test('[proxy] family completion does not add source labels to the report narrative', async ({ page }) => {
   await openApp(page);
   await selectChoice(page, 'מי ממלא את השאלון?', 'בן/בת משפחה או אדם קרוב');
   await textAnswer(page, 'אם לא המאובחן/ת: שם וקרבה', 'בת זוג');
   await textAnswer(page, 'שם מלא', 'נבדק סימולציה ג');
   await textAnswer(page, 'במילים שלך: מה הקשיים שאתם מרגישים, ומה הכי מפריע?', 'אני רואה שהוא שוכח שיחות ומתעייף מהר.');
   const summary = await makeSummary(page);
-  await expect(summary).toContainText('השאלון מולא על ידי בן משפחה או אדם קרוב');
-  await expect(summary).toContainText('בת זוג');
-  await expect(summary).toContainText('אינו מוצג כדיווח ישיר של הנבדק');
   await expect(summary).toContainText('שוכח שיחות');
+  await expect(summary).not.toContainText('השאלון מולא על ידי בן משפחה או אדם קרוב');
+  await expect(summary).not.toContainText('אינו מוצג כדיווח ישיר של הנבדק');
   await expect(summary).not.toContainText('המידע מבוסס על דיווח עצמי');
 });
 
-test('[joint] joint completion carries a general source warning only', async ({ page }) => {
+test('[joint] joint completion does not add source labels to the report narrative', async ({ page }) => {
   await openApp(page);
   await selectChoice(page, 'מי ממלא את השאלון?', 'מילוי משותף');
   await textAnswer(page, 'שם מלא', 'נבדק סימולציה ד');
   await textAnswer(page, 'במילים שלך: מה הקשיים שאתם מרגישים, ומה הכי מפריע?', 'יש קושי לזכור שיחות.');
   const summary = await makeSummary(page);
-  await expect(summary).toContainText('השאלון מולא במשותף');
-  await expect(summary).toContainText('יש לברר בפגישה מי מסר כל פרט');
+  await expect(summary).not.toContainText('השאלון מולא במשותף');
+  await expect(summary).not.toContainText('יש לברר בפגישה מי מסר כל פרט');
   await expect(summary).not.toContainText('המידע מבוסס על דיווח עצמי');
   await expect(summary).not.toContainText('דיווחו של בן משפחה');
 });
