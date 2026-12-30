@@ -37,12 +37,36 @@ async function question(page, label) {
   return q;
 }
 
-async function advanceByNextUntil(page, isDone, limit = 60, description = 'target') {
+async function advanceByNextUntil(page, isDone, limit = 60, description = 'target', diagnostic = false) {
+  const state = () => page.evaluate(() => {
+    const nxt = document.querySelector('#nxt');
+    const style = nxt ? getComputedStyle(nxt) : null;
+    const rect = nxt ? nxt.getBoundingClientRect() : null;
+    const one = document.querySelector('#one, .onebox');
+    return {
+      activeSection: document.querySelector('#form > section[data-s].on')?.dataset.s ?? null,
+      cur: typeof cur === ' 'undefined' ? null : cur,
+      CI: typeof CI === ' 'undefined' ? null : CI,
+      cardmode: document.body.classList.contains('cardmode'),
+      nos: document.body.classList.contains('nos'),
+      bodyClasses: document.body.className,
+      nxt: nxt ? {
+        display: style.display, visibility: style.visibility, disabled: nxt.disabled,
+        rect: rect ? { width: rect.width, height: rect.height } : null,
+        text: nxt.innerText
+      } : null,
+      onebox: one ? { visible: !!(one.offsetWidth || one.offsetHeight || one.getClientRects().length), className: one.className } : null,
+      stepCount: typeof steps === 'function' && typeof cur !== 'undefined' ? steps(cur).length : null
+    };
+  });
   for (let clicks = 0; clicks < limit; clicks++) {
     if (await isDone()) return clicks;
+    if (diagnostic) console.log('[cardmode before #nxt]', description, clicks + 1, JSON.stringify(await state()));
     await page.locator('#nxt').click();
+    if (diagnostic) console.log('[cardmode after #nxt]', description, clicks + 1, JSON.stringify(await state()));
   }
   if (await isDone()) return limit;
+  if (diagnostic) console.log('[cardmode final state]', description, JSON.stringify(await state()));
   throw new Error(`Could not reach ${description} after ${limit} clicks on #nxt`);
 }
 
@@ -180,17 +204,17 @@ test('[cardmode] card navigation respects hidden fields and reaches the declarat
   await expect(first).toHaveClass(/on/);
   const siblings = first.locator('.q[data-l="מספר אחים ואחיות (לא כולל אותך)"] input');
   const birthOrder = first.locator('.q[data-l="במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)"]');
-  await advanceByNextUntil(page, () => siblings.isVisible(), 60, 'sibling count question');
+  await advanceByNextUntil(page, () => siblings.isVisible(), 60, 'sibling count question', true);
   await expect(siblings).toBeVisible();
   await siblings.fill('2');
   await expect(birthOrder).not.toHaveAttribute('data-hide');
   await siblings.fill('0');
   await expect(birthOrder).toHaveAttribute('data-hide', '');
   const secondSection = page.locator('#form > section[data-s="1"]');
-  await advanceByNextUntil(page, () => secondSection.evaluate(el => el.classList.contains('on')), 60, 'second section');
+  await advanceByNextUntil(page, () => secondSection.evaluate(el => el.classList.contains('on')), 60, 'second section', true);
   await expect(secondSection).toHaveClass(/on/);
   const finalSection = page.locator('#form > section[data-s="10"]');
-  await advanceByNextUntil(page, () => finalSection.evaluate(el => el.classList.contains('on')), 60, 'declaration section');
+  await advanceByNextUntil(page, () => finalSection.evaluate(el => el.classList.contains('on')), 60, 'declaration section', true);
   await expect(finalSection).toHaveClass(/on/);
   await expect(finalSection.getByText('אני מצהיר/ה כי', { exact: true })).toBeVisible();
   await expect(finalSection.locator('input[data-l="שם מלא"]')).toBeVisible();
