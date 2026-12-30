@@ -751,7 +751,7 @@ function summary(out){
  const KV=rows=>{rows=rows.filter(r=>r&&r[1]!==undefined&&r[1]!==null&&String(r[1]).trim());if(!rows.length)return 0;const tb=$('table',{className:'kv'});rows.forEach(([k,v])=>tb.append($('tr',{},[$('th',{textContent:k}),$('td',{textContent:v})])));box.append(tb);return 1};
  const TB=(head,rows)=>{if(!rows.length)return 0;const tb=$('table',{className:head.length>4?'wide':''}),hr=$('tr');head.forEach(h=>hr.append($('th',{textContent:h})));tb.append(hr);rows.forEach(r=>{const tr=$('tr');r.forEach(c=>tr.append($('td',{textContent:c||''})));tb.append(tr)});box.append(tb);return 1};
  const no=v=>!v||['אין אף אחד','לא','אין'].includes(v),
-  nm=V('שם מלא'),sx=S('מין')[0],f=sx=='נקבה',ag=ageOf(),
+  nm=V('שם מלא'),sx=S('מין')[0],f=sx=='נקבה',ag=ageOf(),fam=who(),
   G_=(m,w,n)=>sx=='זכר'?m:sx=='נקבה'?w:n,
   yr4_=v=>{const m=String(v||'').match(/\d{4}/);return m?+m[0]:0},
   andJ=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' ו'+a[a.length-1];
@@ -779,8 +779,14 @@ function summary(out){
    MC.push({a:l,t,y:Y[o]||'',n:yr4_(Y[o])})
   })
  });
- const keep=D.map(d=>d._k&&d._k.querySelector('input').checked?d[0].replace(/^\d+\.\s*/,''):'').filter(Boolean);
- if(keep.length)box.append($('p',{className:'flag',textContent:'להשלמה בפגישה: '+keep.join(', ')+'.'}));
+ const keep=D.map(d=>d._k&&d._k.querySelector('input').checked?d[0].replace(/^\d+\.\s*/,''):'').filter(Boolean),FL=[];
+ if(fam.m=='f')FL.push('השאלון מולא על ידי בן משפחה או אדם קרוב'+(V('אם לא המאובחן/ת: שם וקרבה')?' ('+V('אם לא המאובחן/ת: שם וקרבה')+')':'')+'. המידע בתקציר מבוסס על דיווחו/ה, ואינו מוצג כדיווח ישיר של הנבדק/ת');
+ else if(fam.m=='j')FL.push('השאלון מולא במשותף. יש לברר בפגישה מי מסר כל פרט, משום שלא ניתן לשייך כל תשובה לאחד הממלאים');
+ else if(fam.m=='s')FL.push('המידע מבוסס על דיווח עצמי');
+ else FL.push('לא צוין מי מילא את השאלון; יש לברר את מקור המידע בפגישה');
+ if(V('אם מולא בסיוע אחר: שם וקרבה'))FL.push('מולא בסיוע: '+V('אם מולא בסיוע אחר: שם וקרבה'));
+ if(keep.length)FL.push('להשלמה בפגישה: '+keep.join(', '));
+ if(FL.length)box.append($('p',{className:'flag',textContent:FL.join('. ')+'.'}));
 
  const oa=yr4_(V('בערך מתי (שנה, אפשר בערך)')),
   how=C('הקשיים הופיעו בבת אחת או בהדרגה?')[0],
