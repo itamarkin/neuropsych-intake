@@ -688,7 +688,7 @@ function restore(){try{const j=localStorage.getItem(SK);let d=j?JSON.parse(j):nu
  if(d.v!=SV)save();
  return d.cur||0}catch(e){RF=1;return 0}}
 let RF=0;
-function who(){const s=selOf(qf('מי ממלא את השאלון?'))[0],n=(val(qf('שם מלא'))||'').split(/\s+/)[0];return {m:s=='בן/בת משפחה או אדם קרוב'?'f':s=='מילוי משותף'?'j':'',n:n||'המאובחן/ת'}}
+function who(){const s=selOf(qf('מי ממלא את השאלון?'))[0],n=(val(qf('שם מלא'))||'').split(/\s+/)[0];return {m:s=='בן/בת משפחה או אדם קרוב'?'f':s=='מילוי משותף'?'j':s=='המאובחן/ת'?'s':'',n:n||'המאובחן/ת'}}
 function famup(){const {m,n}=who();
  form.querySelectorAll('.fam').forEach(e=>{e.textContent=m=='f'?'ממלאים עבור '+n+': ענו על '+n+' ולא על עצמכם. מה שאינכם יודעים אפשר לסמן ״לא יודע/ת״ או לדלג, ונשלים בפגישה.':m=='j'?'ממלאים יחד: התשובות הן על '+n+'. אם אתם רואים משהו אחרת, אפשר לציין זאת בהערות.':'';e.style.display=m?'':'none'});
  const q=qf('במילים שלך: מה הקשיים שאתם מרגישים, ומה הכי מפריע?');if(q&&q._e)q._e.querySelector('b').textContent=m=='f'?'במילים שלכם: אילו קשיים אתם רואים אצל '+n+', ומה הכי מפריע?':q.l;
@@ -758,7 +758,8 @@ function summary(out){
  const keep=D.map((d,i)=>d._k&&d._k.querySelector('input').checked?d[0].replace(/^\d+\.\s*/,''):'').filter(Boolean),FL=[];
  if(fam.m=='f')FL.push('השאלון מולא על ידי בן משפחה או אדם קרוב'+(V('אם לא המאובחן/ת: שם וקרבה')?' ('+V('אם לא המאובחן/ת: שם וקרבה')+')':'')+'. המידע בתקציר מבוסס על דיווחו/ה, ואינו מוצג כדיווח ישיר של הנבדק/ת');
  else if(fam.m=='j')FL.push('השאלון מולא במשותף. יש לברר בפגישה מי מסר כל פרט, במיוחד כאשר יש הבדלים בין נקודות המבט');
- else FL.push('המידע מבוסס על דיווח עצמי');
+ else if(fam.m=='s')FL.push('המידע מבוסס על דיווח עצמי');
+ else FL.push('לא צוין מי מילא את השאלון; יש לברר את מקור המידע בפגישה');
  if(V('אם מולא בסיוע אחר: שם וקרבה'))FL.push('מולא בסיוע: '+V('אם מולא בסיוע אחר: שם וקרבה'));
  if(keep.length)FL.push('להשלמה בפגישה: '+keep.join(', '));
  if(FL.length)box.prepend($('p',{className:'flag',textContent:FL.join('. ')+'.'}));
