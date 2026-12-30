@@ -848,11 +848,11 @@ function summary(out){
  const service=life.filter(r=>r.ty=='שירות צבאי או לאומי').map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
  const jobs=life.filter(r=>r.ty=='עבודה').map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
  const events=life.filter(r=>['אירוע משמעותי','תקופה אחרת'].includes(r.ty)).map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
- NP('רקע משפחתי',familyHistory.length?[familyHistory.join('; ')+'.']:[]);
 const familyHistory=clean([
   C('היסטוריה במשפחה (הורים, אחים, ילדים)').length&&'היסטוריה רפואית או נפשית במשפחה: '+choiceText('היסטוריה במשפחה (הורים, אחים, ילדים)'),
   F('משפחה: מי ומתי'),
  ]);
+ NP('רקע משפחתי',familyHistory.length?[familyHistory.join('; ')+'.']:[]);
  NP('שירות, תעסוקה ואירועים משמעותיים',[service.length?'במהלך השירות הצבאי או הלאומי: '+service.join('. ')+'.':'',jobs.length?'בתחום התעסוקתי: '+jobs.join('. ')+'.':'',C('מצב תעסוקתי כיום').length?'המצב התעסוקתי הנוכחי: '+C('מצב תעסוקתי כיום')[0]+(F('אם לא עובד/ת: ממתי ומדוע')?' ('+F('אם לא עובד/ת: ממתי ומדוע')+')')+'.':'',F('פרופיל צבאי')?'פרופיל צבאי: '+F('פרופיל צבאי')+'.':'',C('חשיפה').length?'דווחה '+choiceText('חשיפה')+'.':'',events.length?'אירועים ותקופות נוספות: '+events.join('. ')+'.':'']);
  H('3. אירוע הפגיעה ומהלכה עד היום');
  NP('מהלך הקשיים והשינוי בתפקוד',onset.length?[onset.join('; ')+'.']:[]);
