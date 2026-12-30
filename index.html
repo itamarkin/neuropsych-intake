@@ -823,7 +823,7 @@ function summary(out){
  NP('סיבת הפנייה והפניה לאבחון',referral.length?[referral.join('; ')+'.']:[]);
  H('2. רקע אישי, התפתחותי ומשפחתי');
  const onset=clean([
-  C('מתי התחילו הקשיים שבגללם פנית לאבחון').length&&'מועד תחילת הקשיים: '+C('מתי התחילו הקשיים שבגללם פנית לאבחון')[0],
+  C('מתי התחילו הקשיים שבגללם פנית לאבחון?').length&&'מועד תחילת הקשיים: '+C('מתי התחילו הקשיים שבגללם פנית לאבחון?')[0],
   F('בערך מתי (שנה, אפשר בערך)')&&'בשנת '+F('בערך מתי (שנה, אפשר בערך)'),
   C('הקשיים הופיעו בבת אחת או בהדרגה?').length&&'הופעתם הייתה '+C('הקשיים הופיעו בבת אחת או בהדרגה?')[0],
   C('התפקוד לפני שהתחילו הקשיים').length&&'התפקוד שקדם להם תואר כ'+C('התפקוד לפני שהתחילו הקשיים')[0],
@@ -851,7 +851,7 @@ function summary(out){
  NP('שירות, תעסוקה ואירועים משמעותיים',[service.length?'במהלך השירות הצבאי או הלאומי: '+service.join('. ')+'.':'',jobs.length?'בתחום התעסוקתי: '+jobs.join('. ')+'.':'',C('מצב תעסוקתי כיום').length?'המצב התעסוקתי הנוכחי: '+C('מצב תעסוקתי כיום')[0]+(F('אם לא עובד/ת: ממתי ומדוע')?' ('+F('אם לא עובד/ת: ממתי ומדוע')+')')+'.':'',F('פרופיל צבאי')?'פרופיל צבאי: '+F('פרופיל צבאי')+'.':'',C('חשיפה').length?'דווחה '+choiceText('חשיפה')+'.':'',events.length?'אירועים ותקופות נוספות: '+events.join('. ')+'.':'']);
  H('3. אירוע הפגיעה ומהלכה עד היום');
  NP('מהלך הקשיים והשינוי בתפקוד',onset.length?[onset.join('; ')+'.']:[]);
- const medical=MC.map(m=>(m.y?'בשנת '+m.y+': ':'')+m.a+' — '+m.t);
+ const medical=MEDY.flatMap(l=>{const selected=C(l);if(!selected.length)return [];if(selected.includes('אין אף אחד'))return ['לא דווח על מצבים בתחום '+l];const rows=MC.filter(m=>m.a===l).map(m=>(m.y?'בשנת '+m.y+': ':'')+m.a+' — '+m.t);return rows.length?rows:selected.map(v=>l+' — '+v)});
  const medDetails=clean(MEDY.map(l=>F(l+': פירוט')&&l+': '+F(l+': פירוט')));
  const familyHistory=clean([
   C('היסטוריה במשפחה (הורים, אחים, ילדים)').length&&'היסטוריה רפואית או נפשית במשפחה: '+choiceText('היסטוריה במשפחה (הורים, אחים, ילדים)'),
@@ -873,10 +873,11 @@ function summary(out){
  const meds=clean([C('האם את/ה נוטל/ת תרופות באופן קבוע?').length&&'תרופות קבועות: '+C('האם את/ה נוטל/ת תרופות באופן קבוע?')[0],medRows.length&&'פרטי התרופות: '+medRows.join('; ')]);
  NP('רקע רפואי ונפשי',[medical.length?'ברקע הרפואי והנפשי דווחו '+medical.join('; ')+'.':'',medDetails.length?medDetails.join('; ')+'.':'',treatment.length?treatment.join('; ')+'.':'',meds.length?meds.join('; ')+'.':'']);
  const cog=ALL().filter(q=>q.k=='g'&&q.s===S4).map(q=>{
-  const rows=[...q._e.querySelectorAll('.row.gi')].map(r=>({n:r.dataset.n,v:r.querySelector('input[type=hidden]').value,w:r.querySelector('input[type=checkbox]').checked}));
-  const chosen=rows.filter(x=>x.v||x.w).map(x=>x.n+(x.v?' ('+x.v+')':'')+(x.w?' (הוחמר לעומת העבר)':''));
+  const rows=[...q._e.querySelectorAll('.row.gi')].map(r=>({n:r.dataset.n,v:r.querySelector('input[type=hidden]').value,w:r.querySelector('input[type=checkbox]').checked,h:r.querySelector('input[type=text]')?.value||''}));
+  const chosen=rows.filter(x=>x.v||x.w||x.h).map(x=>x.n+(x.v?' ('+x.v+')':'')+(x.w?' (הוחמר לעומת העבר)':'')+(x.h?' (סיוע: '+x.h+')':''));
+  const extraText=q._e.querySelector('textarea')?.value.trim();
   const skipped=q._e.querySelector('.skip')&&q._e.querySelector('.skip').checked;
-  return skipped?'בתחום '+q.l+' סומן שאין קושי.':chosen.length?q.l+': '+chosen.join(', '):'';
+  return skipped?'בתחום '+q.l+' סומן שאין קושי.':(chosen.length||extraText)?q.l+': '+chosen.join(', ')+(extraText?'; פירוט נוסף: '+extraText:''):'';
  }).filter(Boolean);
  const own=F('במילים שלך: מה הקשיים שאתם מרגישים, ומה הכי מפריע?'),extra=F('קשיים נוספים שלא הופיעו');
  const noticed=C('מי שם לב לקשיים').length&&'מי שהבחינו בקשיים: '+choiceText('מי שם לב לקשיים');
@@ -888,8 +889,9 @@ function summary(out){
  H('6. סדר יום ומצב כיום');
  const func=ALL().filter(q=>q.k=='g'&&q.s!==S4).map(q=>{
   const rows=[...q._e.querySelectorAll('.row.gi')].map(r=>({n:r.dataset.n,v:r.querySelector('input[type=hidden]').value,w:r.querySelector('input[type=checkbox]').checked,h:r.querySelector('input[type=text]')?.value||''}));
-  const filled=rows.filter(x=>x.v||x.w||x.h).map(x=>x.n+': '+[x.v,x.w?'השתנה לעומת בעבר':'',x.h].filter(Boolean).join(', '));
-  return filled.length?q.l+': '+filled.join('; '):'';
+  const filled=rows.filter(x=>x.v||x.w||x.h).map(x=>x.n+': '+[x.v,x.w?'השתנה לעומת בעבר':'',x.h?'סיוע: '+x.h:''].filter(Boolean).join(', '));
+  const extraText=q._e.querySelector('textarea')?.value.trim();
+  return filled.length||extraText?q.l+': '+filled.join('; ')+(extraText?'; פירוט נוסף: '+extraText:''):'';
  }).filter(Boolean);
  const daily=clean([
   F('סדר יום טיפוסי')&&'סדר יום טיפוסי: '+F('סדר יום טיפוסי'),
