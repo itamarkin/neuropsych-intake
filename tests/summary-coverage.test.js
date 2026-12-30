@@ -77,7 +77,7 @@ test('the six report sections are present in the expected order', () => {
 });
 
 test('the added personal and routine details are routed to their matching report sections', () => {
-  const section2 = summary.indexOf("H('רקע אישי, התפתחותי ומשפחתית')");
+  const section2 = summary.indexOf("H('רקע אישי, התפתחותי ומשפחתי')");
   const section3 = summary.indexOf("H('אירוע הפגיעה ומהלכה עד היום')");
   const section6 = summary.indexOf("H('סדר יום, מצב כיום ושאיפות')");
   const detailed = summary.indexOf("H('מידע מפורט לעיון המאבחן')");
