@@ -751,7 +751,7 @@ function summary(out){
  const KV=rows=>{rows=rows.filter(r=>r&&r[1]!==undefined&&r[1]!==null&&String(r[1]).trim());if(!rows.length)return 0;const tb=$('table',{className:'kv'});rows.forEach(([k,v])=>tb.append($('tr',{},[$('th',{textContent:k}),$('td',{textContent:v})])));box.append(tb);return 1};
  const TB=(head,rows)=>{if(!rows.length)return 0;const tb=$('table',{className:head.length>4?'wide':''}),hr=$('tr');head.forEach(h=>hr.append($('th',{textContent:h})));tb.append(hr);rows.forEach(r=>{const tr=$('tr');r.forEach(c=>tr.append($('td',{textContent:c||''})));tb.append(tr)});box.append(tb);return 1};
  const no=v=>!v||['אין אף אחד','לא','אין'].includes(v),
-  nm=V('שם מלא'),sx=S('מין')[0],f=sx=='נקבה',ag=ageOf(),fam=who(),
+  nm=V('שם מלא'),sx=S('מין')[0],f=sx=='נקבה',ag=ageOf(),
   G_=(m,w,n)=>sx=='זכר'?m:sx=='נקבה'?w:n,
   yr4_=v=>{const m=String(v||'').match(/\d{4}/);return m?+m[0]:0},
   andJ=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' ו'+a[a.length-1];
@@ -779,14 +779,8 @@ function summary(out){
    MC.push({a:l,t,y:Y[o]||'',n:yr4_(Y[o])})
   })
  });
- const keep=D.map(d=>d._k&&d._k.querySelector('input').checked?d[0].replace(/^\d+\.\s*/,''):'').filter(Boolean),FL=[];
- if(fam.m=='f')FL.push('השאלון מולא על ידי בן משפחה או אדם קרוב'+(V('אם לא המאובחן/ת: שם וקרבה')?' ('+V('אם לא המאובחן/ת: שם וקרבה')+')':'')+'. המידע בתקציר מבוסס על דיווחו/ה, ואינו מוצג כדיווח ישיר של הנבדק/ת');
- else if(fam.m=='j')FL.push('השאלון מולא במשותף. יש לברר בפגישה מי מסר כל פרט, משום שלא ניתן לשייך כל תשובה לאחד הממלאים');
- else if(fam.m=='s')FL.push('המידע מבוסס על דיווח עצמי');
- else FL.push('לא צוין מי מילא את השאלון; יש לברר את מקור המידע בפגישה');
- if(V('אם מולא בסיוע אחר: שם וקרבה'))FL.push('מולא בסיוע: '+V('אם מולא בסיוע אחר: שם וקרבה'));
- if(keep.length)FL.push('להשלמה בפגישה: '+keep.join(', '));
- if(FL.length)box.append($('p',{className:'flag',textContent:FL.join('. ')+'.'}));
+ const keep=D.map(d=>d._k&&d._k.querySelector('input').checked?d[0].replace(/^\d+\.\s*/,''):'').filter(Boolean);
+ if(keep.length)box.append($('p',{className:'flag',textContent:'להשלמה בפגישה: '+keep.join(', ')+'.'}));
 
  const oa=yr4_(V('בערך מתי (שנה, אפשר בערך)')),
   how=C('הקשיים הופיעו בבת אחת או בהדרגה?')[0],
@@ -801,15 +795,13 @@ function summary(out){
   const t=r.ty+(r.cells[0]?' ('+r.cells[0].replace(/ \(גיל.*\)$/,'')+')':'')+': '+why.join(', ');
   (oa&&r.a&&r.a<oa&&(r.b||r.a)<oa?PRE:POST).push(t)
  });
- const medicalByCategory=MEDY.map(l=>{
-  const selected=C(l);if(!selected.length)return '';
-  const details=F(l+': פירוט');
-  if(selected.includes('אין אף אחד'))return 'בקטגוריה '+l+' סומן שאין אף אחד מהמצבים שצוינו';
-  return 'בקטגוריה '+l+' דווח על '+choiceText(l)+(details?'; פירוט: '+details:'')
- });
+ const medicalDetails=MEDY.map(l=>{
+  const detail=F(l+': פירוט');
+  return detail?l+': '+detail:'';
+ }).filter(Boolean);
  const medicalBefore=MC.filter(m=>oa&&m.n&&m.n<oa),
   medicalAtOrAfter=MC.filter(m=>oa&&m.n&&m.n>=oa),
-  medicalUndated=MC.filter(m=>!m.n);
+  medicalUndated=MC.filter(m=>!m.n||(!oa&&m.n));
  const devChoice=choiceText('היריון, לידה והתפתחות'),devDetail=F('פירוט'),devParts=[];
  if(devChoice==='אין אף אחד')devParts.push('לא דווח על קשיים או אירועים חריגים בהיריון, בלידה או בהתפתחות המוקדמת');
  else if(devChoice==='לא יודע/ת')devParts.push('הפרטים על ההיריון, הלידה וההתפתחות המוקדמת אינם ידועים');
@@ -840,7 +832,10 @@ function summary(out){
   C('היסטוריה במשפחה (הורים, אחים, ילדים)').includes('אין אף אחד')?'לא דווח על היסטוריה רפואית או נפשית במשפחה':choiceText('היסטוריה במשפחה (הורים, אחים, ילדים)')&&'היסטוריה רפואית או נפשית במשפחה: '+choiceText('היסטוריה במשפחה (הורים, אחים, ילדים)'),
   F('משפחה: מי ומתי')
  ]);
- const edu=life.filter(r=>['בית ספר יסודי','תיכון','לימודים אחרי התיכון'].includes(r.ty)).map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
+ const eduRows=life.filter(r=>['בית ספר יסודי','תיכון','לימודים אחרי התיכון'].includes(r.ty)),
+  edu=eduRows.map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):'')),
+  eduTop=eduRows.filter(r=>r.ty=='לימודים אחרי התיכון').slice(-1)[0]||eduRows.slice(-1)[0],
+  eduSnapshot=eduTop?dateText(eduTop)+(eduTop.kd||eduTop.ty):'';
  const acad=clean([
   C('בגרות').length&&'תעודת בגרות: '+choiceText('בגרות'),
   F('ממוצע בגרות')&&'ממוצע בגרות: '+F('ממוצע בגרות'),
@@ -875,10 +870,22 @@ function summary(out){
  const previousAssessments=clean([C('אבחונים קודמים').length&&choiceText('אבחונים קודמים'),F('אבחונים: שנה וממצאים עיקריים')]);
  const gridRows=q=>[...q._e.querySelectorAll('.row.gi')].map(r=>({n:r.dataset.n,v:r.querySelector('input[type=hidden]')?.value||'',w:!!r.querySelector('input[type=checkbox]')?.checked,h:r.querySelector('input[type=text]')?.value?.trim()||''}));
  const gridText=q=>{
-  const rows=gridRows(q),skip=!!q._e.querySelector('.skip')?.checked,extra=q._e.querySelector('textarea')?.value?.trim(),filled=rows.filter(r=>r.v||r.w||r.h);
-  if(skip)return q.l+': סומן שאין קושי בתחום זה';
+  const rows=gridRows(q),skip=!!q._e.querySelector('.skip')?.checked,extra=q._e.querySelector('textarea')?.value?.trim(),filled=rows.filter(r=>r.v||r.w||r.h),
+   cognitiveItem=q.s===S4&&!['מצב רוח, חרדה והתנהגות','מוטוריקה','תחושה וחושים','עייפות'].includes(q.l);
+  if(skip)return cognitiveItem?'לא תואר קושי בפריטים שנבדקו בתחום זה':q.l+': סומן שאין קושי בתחום זה';
   if(!filled.length&&!extra)return '';
-  const absent=filled.filter(r=>r.v=='אין').map(r=>r.n),present=filled.filter(r=>r.v&&r.v!='אין').map(r=>r.n+' ('+r.v+')'),worsened=filled.filter(r=>r.w).map(r=>r.n),support=filled.filter(r=>r.h).map(r=>r.n+': '+r.h);
+  const absent=filled.filter(r=>r.v=='אין').map(r=>r.n),
+   present=filled.filter(r=>r.v&&r.v!='אין').map(r=>r.n+' ('+r.v+')'),
+   worsened=filled.filter(r=>r.w).map(r=>r.n),
+   support=filled.filter(r=>r.h).map(r=>r.n+': '+r.h);
+  if(cognitiveItem){
+   return clean([
+    absent.length&&'לא תואר קושי ב'+absent.join(', '),
+    present.length&&'תוארו קשיים הכוללים '+present.join(', '),
+    worsened.length&&'תוארה החמרה ב'+worsened.join(', '),
+    extra&&'פירוט נוסף: '+extra
+   ]).join('. ');
+  }
   const parts=clean([
    absent.length&&'בפריטים הבאים סומן שאין קושי: '+absent.join(', '),
    present.length&&'קשיים שצוינו: '+present.join(', '),
@@ -942,14 +949,13 @@ function summary(out){
   F('כתובת נוכחית')&&'מקום מגורים: '+F('כתובת נוכחית')
  ]);
  if(identity.length)opening.push(identity.join(', '));
- if(edu.length)opening.push('הרקע הלימודי כולל '+edu[edu.length-1]);
+ if(eduSnapshot)opening.push('השכלה: '+eduSnapshot);
  if(WT.length)opening.push('מבחינה תעסוקתית: '+WT.join('; '));
- if(injuryBrief.length)opening.push('אירוע הפגיעה או המחלה שתואר: '+injuryBrief.join('; '));
- if(MC.length)opening.push('ברקע נמסרו המצבים הרפואיים הבאים: '+MC.map(m=>m.a+' — '+m.t+(m.y?' ('+m.y+')':'')).join('; '));
+ if(injuryEvents.length)opening.push('אירוע הפגיעה המרכזי: '+injuryEvents.map(r=>dateText(r)+(r.kd||'אירוע משמעותי')).join('; '));
+ if(MC.length)opening.push('ברקע הרפואי: '+andJ([...new Set(MC.map(m=>m.t))]));
  const disability=C('מוכר/ת עם אחוזי נכות')[0];
  if(disability=='כן')opening.push('הוכרה נכות'+(F('כמה אחוזי נכות')?' בשיעור '+F('כמה אחוזי נכות').replace(/%/g,'')+'%':'')+(choiceText('אחוזי הנכות הוכרו על ידי')?' על ידי '+choiceText('אחוזי הנכות הוכרו על ידי'):'')+(F('על מה הוכרו (סוג הליקוי)')?' בגין '+F('על מה הוכרו (סוג הליקוי)'):''));
  else if(disability=='לא')opening.push('נמסר שאין הכרה באחוזי נכות');
- if(functioning.length)opening.push('בתפקוד היומיומי תוארו: '+functioning.join('; '));
  const reason=F('הסיבה העיקרית להגעה לאבחון'),referrer=choiceText('גורם מפנה');
  if(reason)opening.push('הפנייה לאבחון נעשתה על רקע '+reason);
  if(referrer)opening.push('הגורם המפנה שצוין: '+referrer);
@@ -987,8 +993,8 @@ function summary(out){
  NP('מועד הופעת הקשיים ומהלכם',onset);
  if(injuryBrief.length)NP('אירועי פגיעה, מחלה או אשפוז שתוארו',injuryBrief);
  if(medicalAtOrAfter.length)NP('מצבים רפואיים שצוינו במועד תחילת הקשיים או לאחריו',medicalAtOrAfter.map(m=>m.a+' — '+m.t+(m.y?' ('+m.y+')':'')));
- if(medicalUndated.length)NP('מצבים רפואיים שמועדיהם לא צוין',medicalUndated.map(m=>m.a+' — '+m.t));
- if(medicalByCategory.some(Boolean))NP('פירוט לפי תחומים רפואיים',medicalByCategory);
+ if(medicalUndated.length)NP(oa?'מצבים רפואיים שמועדם לא צוין':'מצבים רפואיים שלא ניתן למקם ביחס לתחילת הקשיים',medicalUndated.map(m=>m.a+' — '+m.t+(m.y?' ('+m.y+')':'')));
+ if(medicalDetails.length)NP('פרטים משלימים על המצבים הרפואיים',medicalDetails);
  if(POST.length)NP('שינויים שתוארו במסלול החיים לאחר מועד תחילת הקשיים',POST);
  if(currentTreatment.length)NP('טיפול נפשי או הפרעת אכילה כיום',currentTreatment);
 
@@ -1011,7 +1017,7 @@ function summary(out){
  if(medicationText.length)NP('תרופות',medicationText);
  if(sleep.length)NP('שינה',sleep);
  if(substances.length)NP('שימוש בחומרים',substances);
- const aims=clean([qs_&&'הציפייה מהאבחון: '+qs_,F('רצונות ושאיפות לעתיד')&&'שאיפות לעתיד: '+F('רצונות ושאיפות לעתיד')]);
+ const aims=clean([F('רצונות ושאיפות לעתיד')&&'שאיפות לעתיד: '+F('רצונות ושאיפות לעתיד')]);
  if(aims.length)NP('שאיפות ומטרות',aims);
  if(extraNotes.length)NP('מידע נוסף שנמסר',extraNotes);
  const flags=reviewFlags();
