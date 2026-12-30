@@ -5,22 +5,16 @@ on:
   pull_request:
     branches: [main]
 jobs:
-  diagnostics:
+  browser-simulations:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        check: ['1','2','3','4','5','6','7','8','9','10']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - run: npm install --no-save @playwright/test playwright acorn espree meriyah @babel/parser @swc/core parse5
-      - if: matrix.check == '10'
-        run: npx playwright install --with-deps chromium
-      - run: node tests/check-inline-script.mjs
-        env:
-          DIAG_CHECK: ${{ matrix.check }}
-      - if: matrix.check == '10'
+      - run: npx playwright install --with-deps chromium
+      - name: Run syntax and startup diagnostics
+        run: node tests/check-inline-script.mjs
+      - name: Run user-flow browser simulations
         run: npx playwright test tests/summary-browser.spec.js
