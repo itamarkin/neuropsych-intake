@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install --no-save @playwright/test
-      - run: node tests/check-inline-script.mjs
+      - run: npm install --no-save @playwright/test playwright acorn espree meriyah @babel/parser @swc/core parse5
       - run: npx playwright install --with-deps chromium
+      - run: node tests/check-inline-script.mjs
       - run: npx playwright test tests/summary-browser.spec.js
