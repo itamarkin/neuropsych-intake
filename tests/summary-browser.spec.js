@@ -210,6 +210,32 @@ test('[cardmode] card navigation respects hidden fields and reaches the declarat
   await expect(birthOrder).not.toHaveAttribute('data-hide');
   await siblings.fill('0');
   await expect(birthOrder).toHaveAttribute('data-hide', '');
+  const beforeBlur = await page.evaluate(() => {
+    const nxt = document.querySelector('#nxt');
+    const rect = nxt.getBoundingClientRect();
+    return {
+      bodyClasses: document.body.className,
+      activeElement: document.activeElement?.outerHTML?.slice(0, 180) ?? null,
+      nextRect: { width: rect.width, height: rect.height }
+    };
+  });
+  console.log('[cardmode blur diagnostic] before blur', JSON.stringify(beforeBlur));
+  await siblings.evaluate(element => element.blur());
+  await expect(page.locator('body')).not.toHaveClass(/typ/);
+  await expect.poll(() => page.locator('#nxt').evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  })).toBeTruthy();
+  const afterBlur = await page.evaluate(() => {
+    const nxt = document.querySelector('#nxt');
+    const rect = nxt.getBoundingClientRect();
+    return {
+      bodyClasses: document.body.className,
+      activeElement: document.activeElement?.tagName ?? null,
+      nextRect: { width: rect.width, height: rect.height }
+    };
+  });
+  console.log('[cardmode blur diagnostic] after blur', JSON.stringify(afterBlur));
   const secondSection = page.locator('#form > section[data-s="1"]');
   await advanceByNextUntil(page, () => secondSection.evaluate(el => el.classList.contains('on')), 60, 'second section', true);
   await expect(secondSection).toHaveClass(/on/);
