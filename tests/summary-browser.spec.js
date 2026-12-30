@@ -142,5 +142,5 @@ test('[negative] an explicit negative medical answer is preserved', async ({ pag
   await openApp(page);
   await selectChoice(page, 'נוירולוגי', 'אין אף אחד');
   const summary = await makeSummary(page);
-  await expect(summary).toContainText('אין אף אחד');
+  await expect(summary).toContainText('לא דווח על מצבים בתחום נוירולוגי');
 });
