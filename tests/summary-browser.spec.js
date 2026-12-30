@@ -1,11 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+
 
 
 
 async function openApp(page) {
-  await page.goto(pathToFileURL(resolve('index.html')).href);
+  await page.goto('http://127.0.0.1:4173/index.html');
   await page.locator('#go1').click();
   await page.waitForSelector('#form h2', { state: 'attached' });
   await expect(page.locator('#form .q[data-l]').first()).toBeVisible();
