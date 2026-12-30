@@ -788,9 +788,9 @@ function summary(out){
  const detailText=r=>clean((r.cells||[]).slice(1)).join('; ');
  const life=tdata().R.filter(r=>!['רפואי','תחילת הקשיים','אירוע משפחתי'].includes(r.ty));
  const person=clean([
-  F('מין')&&((F('מין')=='זכר'?'גבר':F('מין')=='נקבה'?'אישה':'נבדק/ת')),
+  sx&&((sx=='זכר'?'גבר':sx=='נקבה'?'אישה':'נבדק/ת')),
   ageOf()&&'בן/בת '+ageOf(),
-  F('מצב משפחתי')&&gmar(F('מצב משפחתי'),sx),
+  C('מצב משפחתי').length&&gmar(C('מצב משפחתי')[0],sx),
   F('שנת נישואים')&&'נישא/ה בשנת '+F('שנת נישואים'),
   F('שנת גירושים')&&'התגרש/ה בשנת '+F('שנת גירושים'),
   F('מתגורר/ת עם')&&'מתגורר/ת עם '+F('מתגורר/ת עם'),
@@ -834,7 +834,7 @@ function summary(out){
  NP('התפתחות הקשיים והשינוי בתפקוד',onset.length?[onset.join('; ')+'.']:[]);
  const dev=clean([choiceText('היריון, לידה והתפתחות'),F('פירוט')]);
  NP('התפתחות מוקדמת',dev.length?[(dev[0]&&dev[0]!='אין אף אחד'?dev[0]+'.':'') ,dev[1]&&dev[1]+'.'].filter(Boolean):[]);
- const edu=life.filter(r=>['בית ספר יסודי','תיכון','לימודים אחרי התיכון'].includes(r.ty)).map(r=>dateText(r)+r.ty+': '+detailText(r)).filter(x=>x.trim()&&x.split(': ').pop());
+ const edu=life.filter(r=>['בית ספר יסודי','תיכון','לימודים אחרי התיכון'].includes(r.ty)).map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
  const acad=clean([
   C('בגרות').length&&'תעודת בגרות: '+C('בגרות')[0],
   F('ממוצע בגרות')&&'ממוצע בגרות: '+F('ממוצע בגרות'),
@@ -844,9 +844,9 @@ function summary(out){
   C('פסיכומטרי').length&&'פסיכומטרי: '+choiceText('פסיכומטרי')
  ]);
  NP('רקע לימודי והשכלתי',[edu.length?'במהלך שנות הלימודים תוארו התחנות הבאות: '+edu.join('. ')+'.':'',acad.length?acad.join('; ')+'.':'']);
- const service=life.filter(r=>r.ty=='שירות צבאי או לאומי').map(r=>dateText(r)+detailText(r)).filter(x=>x.trim());
- const jobs=life.filter(r=>r.ty=='עבודה').map(r=>dateText(r)+detailText(r)).filter(x=>x.trim());
- const events=life.filter(r=>['אירוע משמעותי','תקופה אחרת'].includes(r.ty)).map(r=>dateText(r)+r.ty+': '+detailText(r)).filter(x=>x.trim());
+ const service=life.filter(r=>r.ty=='שירות צבאי או לאומי').map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
+ const jobs=life.filter(r=>r.ty=='עבודה').map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
+ const events=life.filter(r=>['אירוע משמעותי','תקופה אחרת'].includes(r.ty)).map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
  NP('שירות, תעסוקה ואירועים משמעותיים',[service.length?'במהלך השירות הצבאי או הלאומי: '+service.join('. ')+'.':'',jobs.length?'בתחום התעסוקתי: '+jobs.join('. ')+'.':'',C('מצב תעסוקתי כיום').length?'המצב התעסוקתי הנוכחי: '+C('מצב תעסוקתי כיום')[0]+(F('אם לא עובד/ת: ממתי ומדוע')?' ('+F('אם לא עובד/ת: ממתי ומדוע')+')')+'.':'',F('פרופיל צבאי')?'פרופיל צבאי: '+F('פרופיל צבאי')+'.':'',C('חשיפה').length?'דווחה '+choiceText('חשיפה')+'.':'',events.length?'אירועים ותקופות נוספות: '+events.join('. ')+'.':'']);
  const medical=MC.map(m=>(m.y?'בשנת '+m.y+': ':'')+m.a+' — '+m.t);
  const medDetails=clean(MEDY.map(l=>F(l+': פירוט')&&l+': '+F(l+': פירוט')));
@@ -862,7 +862,7 @@ function summary(out){
   F('אבחונים: שנה וממצאים עיקריים')
  ]);
  const medq=qf('תרופות'),medRows=medq&&medq._e&&!hid(medq)?[...medq._e.querySelectorAll('.row')].map(r=>[...r.children].filter(c=>c.tagName!='BUTTON').map(c=>c.tagName=='DIV'?(c.querySelector('input')||{}).value:c.value).filter(Boolean).join(', ')).filter(Boolean):[];
- const meds=clean([C('האם את/ה נוטל/ת תרופות באופן קבוע').length&&'תרופות קבועות: '+C('האם את/ה נוטל/ת תרופות באופן קבוע')[0],medRows.length&&'פרטי התרופות: '+medRows.join('; ')]);
+ const meds=clean([C('האם את/ה נוטל/ת תרופות באופן קבוע?').length&&'תרופות קבועות: '+C('האם את/ה נוטל/ת תרופות באופן קבוע?')[0],medRows.length&&'פרטי התרופות: '+medRows.join('; ')]);
  NP('רקע רפואי, נפשי ומשפחתי',[medical.length?'ברקע הרפואי והנפשי דווחו '+medical.join('; ')+'.':'',medDetails.length?medDetails.join('; ')+'.':'',treatment.length?treatment.join('; ')+'.':'',meds.length?meds.join('; ')+'.':'']);
  const cog=ALL().filter(q=>q.k=='g'&&q.s===S4).map(q=>{
   const rows=[...q._e.querySelectorAll('.row.gi')].map(r=>({n:r.dataset.n,v:r.querySelector('input[type=hidden]').value,w:r.querySelector('input[type=checkbox]').checked}));
