@@ -13,7 +13,7 @@ async function openApp(page) {
   await page.goto(BASE);
   await expect(page.locator('#go1')).toBeVisible();
   await page.locator('#go1').click();
-  await expect(page.locator('#form > [data-s="0"]').first()).toBeVisible();
+  await expect(page.locator('#form > section[data-s="0"]')).toBeVisible();
 }
 
 async function question(page, label) {
@@ -23,13 +23,13 @@ async function question(page, label) {
     return { index, section: Number(items[index].dataset.s) };
   }, label);
   expect(found, `Question not found by its stable data-l value: ${label}`).not.toBeNull();
-  const heading = (await page.locator(`#form > h2[data-s="${found.section}"]`).innerText()).trim();
+  const heading = (await page.locator(`#form > section[data-s="${found.section}"] > h2`).innerText()).trim();
   await page.locator('#mn button').filter({ has: page.locator('span.t') }).evaluateAll((buttons, title) => {
     const button = buttons.find(item => item.title === title);
     if (!button) throw new Error('Section menu button not found: ' + title);
     button.click();
   }, heading);
-  await expect(page.locator(`#form > h2[data-s="${found.section}"].on`), `Section did not open: ${heading}`).toBeVisible();
+  await expect(page.locator(`#form > section[data-s="${found.section}"].on`), `Section did not open: ${heading}`).toBeVisible();
   const q = page.locator('#form .q[data-l]').nth(found.index);
   await expect(q, `Question is hidden or unavailable: ${label}`).toBeVisible({ timeout: 4000 });
   return q;
@@ -50,9 +50,12 @@ async function selectChoice(page, label, choice) {
 }
 
 async function makeSummary(page) {
-  const lastHeading = (await page.locator('#form > h2[data-s="10"]').innerText()).trim();
+  const lastSection = page.locator('#form > section[data-s="10"]');
+  const lastHeading = (await lastSection.locator(':scope > h2').innerText()).trim();
   await page.locator('#mn button').nth(10).click();
-  await expect(page.locator('#form > [data-s="10"].on').first()).toBeVisible();
+  await expect(lastSection).toHaveClass(/on/);
+  await expect(lastSection.getByText('אני מצהיר/ה כי', { exact: true })).toBeVisible();
+  await expect(lastSection.locator('input[data-l="שם מלא"]')).toBeVisible();
   await expect(page.locator('#vw')).toBeVisible();
   await page.locator('#vw').click();
   await expect(page.locator('#pvw')).toBeVisible();
@@ -151,4 +154,26 @@ test('[negative] an explicit negative medical answer is preserved', async ({ pag
   await selectChoice(page, 'נוירולוגי', 'אין אף אחד');
   const summary = await makeSummary(page);
   await expect(summary).toContainText('לא דווח על מצבים בתחום נוירולוגי');
+});
+
+
+test('[cardmode] card navigation respects hidden fields and reaches the declaration section', async ({ page }) => {
+  await openApp(page);
+  await page.locator('#vm').click();
+  await expect(page.locator('body')).toHaveClass(/cardmode/);
+  const first = page.locator('#form > section[data-s="0"]');
+  await expect(first).toHaveClass(/on/);
+  const siblings = first.locator('.q[data-l="מספר אחים ואחיות (לא כולל אותך)"] input');
+  const birthOrder = first.locator('.q[data-l="במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)"]');
+  await siblings.fill('2');
+  await expect(birthOrder).toBeVisible();
+  await siblings.fill('0');
+  await expect(birthOrder).toBeHidden();
+  await page.locator('#mn button').nth(1).click();
+  await expect(page.locator('#form > section[data-s="1"].on')).toBeVisible();
+  await page.locator('#mn button').nth(10).click();
+  const finalSection = page.locator('#form > section[data-s="10"]');
+  await expect(finalSection).toHaveClass(/on/);
+  await expect(finalSection.getByText('אני מצהיר/ה כי', { exact: true })).toBeVisible();
+  await expect(finalSection.locator('input[data-l="שם מלא"]')).toBeVisible();
 });
