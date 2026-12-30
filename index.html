@@ -889,9 +889,10 @@ function summary(out){
  H('6. סדר יום ומצב כיום');
  const func=ALL().filter(q=>q.k=='g'&&q.s!==S4).map(q=>{
   const rows=[...q._e.querySelectorAll('.row.gi')].map(r=>({n:r.dataset.n,v:r.querySelector('input[type=hidden]').value,w:r.querySelector('input[type=checkbox]').checked,h:r.querySelector('input[type=text]')?.value||''}));
+  const skipped=q._e.querySelector('.skip')?.checked;
   const filled=rows.filter(x=>x.v||x.w||x.h).map(x=>x.n+': '+[x.v,x.w?'השתנה לעומת בעבר':'',x.h?'סיוע: '+x.h:''].filter(Boolean).join(', '));
   const extraText=q._e.querySelector('textarea')?.value.trim();
-  return filled.length||extraText?q.l+': '+filled.join('; ')+(extraText?'; פירוט נוסף: '+extraText:''):'';
+  return skipped?q.l+': סומן שאין קושי בתחום זה.':filled.length||extraText?q.l+': '+filled.join('; ')+(extraText?'; פירוט נוסף: '+extraText:''):'';
  }).filter(Boolean);
  const daily=clean([
   F('סדר יום טיפוסי')&&'סדר יום טיפוסי: '+F('סדר יום טיפוסי'),
