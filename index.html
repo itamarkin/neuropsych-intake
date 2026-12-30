@@ -60,6 +60,7 @@ body.cv #top,body.cv #form,body.cv #pv,body.cv #end,body.cv #nav{display:none!im
 .acch{width:100%;display:flex;justify-content:space-between;align-items:center;border:0;background:transparent;font-weight:700;color:var(--ink);padding:6px 0;margin:0;font-size:1rem}.acch::after{content:'▾';margin-right:8px;color:var(--mut)}.acc.open>.acch::after{content:'▴'}
 .acc.done{border-color:#2e7d32;background:#f3faf4}.cnt{color:#2e7d32;font-size:.85rem;font-weight:600;margin-right:auto;margin-left:8px}.accb{display:none}.acc.open>.accb{display:block}
 label.dk{color:var(--mut);font-size:.9rem}.pgrid{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.note.ok{background:#eaf4ec;border-color:#b9d9bf}
+.review{background:#fff8e8;border:1px solid #ead7a8;border-radius:8px;padding:10px 12px;margin:10px 0}.review ul{margin:6px 0 0;padding-inline-start:20px}.review li{margin:4px 0}.savebad{color:#b42318!important}
 #pv .note.gap{background:#fff4ec;border-color:#f0c9ad;color:var(--ink);margin:8px 0}#pv .note.gap .pill{display:block;margin-top:6px}
 .tc{background:#fff;border:1px solid var(--line);border-right:5px solid var(--tc,var(--acc));border-radius:10px;margin:8px 0;overflow:hidden;scroll-margin-top:calc(var(--th,110px) + 8px)}
 .tch{display:flex;align-items:stretch}.tcs{flex:1;position:relative;display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:right;background:transparent;border:0;border-radius:0;margin:0;padding:10px 12px 10px 30px;color:var(--ink);font-size:.95rem}
@@ -168,7 +169,7 @@ body.cardmode .q.acc.cs .acch{pointer-events:none}body.cardmode .q.cs .sk{displa
 <div id="form"></div>
 <div id="pv"></div>
 <div id="end"><div id="pend"></div><div class="bar"><button class="p" id="snd" type="button">שליחת השאלון</button><button id="vw" type="button">צפייה במסמך לפני השליחה</button></div>
-<details class="more"><summary>עוד אפשרויות</summary><div class="bar"><button id="sndd" type="button">הורדת השאלון למכשיר</button><button id="wd" type="button">הורד קובץ Word</button><button id="pdf" type="button">הדפס או שמור כ-PDF</button></div></details>
+<details class="more"><summary>עוד אפשרויות</summary><div class="bar"><button id="sndd" type="button">הורדת השאלון למכשיר</button><button id="wd" type="button">הורד קובץ Word</button><button id="pdf" type="button">הדפס או שמור כ-PDF</button></div><div class="bar"><button id="backup" type="button">גיבוי תשובות לקובץ</button><button id="import" type="button">שחזור מגיבוי</button><input id="importfile" type="file" accept="application/json,.json" style="display:none"></div><p class="pl">הגיבוי נשמר בקובץ במכשיר. שחזור מגיבוי מחליף את התשובות הפתוחות רק לאחר אישור.</p></details>
 <div class="note" id="sndn"><b>שליחה:</b> ״שליחת השאלון״ פותח את תפריט השיתוף של המכשיר, ושם בוחרים לאן לשלוח: מייל, ווטסאפ או כל אפליקציה אחרת. הקובץ מכיל את כל התשובות. אם תפריט השיתוף לא נפתח, הקובץ יורד למכשיר (לתיקיית ההורדות, ובאייפון לאפליקציית ״קבצים״), ואז מצרפים אותו להודעה. מי שמעדיף נייר יכול למצוא את ״הדפס או שמור כ-PDF״ תחת ״עוד אפשרויות״.</div>
 <div class="danger" id="clrz"><span>רוצים להתחיל מההתחלה? פעולה זו מוחקת את כל התשובות מהמכשיר.</span><button id="clr" type="button">נקה הכול</button></div></div>
 <div id="nav"><button id="prv" type="button">הקודם</button><span><span id="ptxt"></span> <b id="sv"></b></span><button id="nxt" class="p" type="button">הבא</button></div>
@@ -325,7 +326,8 @@ function dmy(w,l){const h=$('input',{type:'hidden'});h.dataset.l=l;const P=(ph,n
  const d=P('יום',2),m=P('חודש',2),y=P('שנה',4),wr=$('div',{className:'tcw'}),box=$('div',{className:'dmy'},[d,$('span',{textContent:'/'}),m,$('span',{textContent:'/'}),y]);
  const pad=v=>v&&v.length==1?'0'+v:v;
  const put=()=>{const D_=pad(d.value),M_=pad(m.value),Y=y.value;h.value=!D_&&!M_&&!Y?'':D_&&M_?D_+'.'+M_+'.'+Y:M_?M_+'.'+Y:Y;
-  const e=[];if(d.value&&!(+d.value>=1&&+d.value<=31))e.push('יום בין 1 ל-31.');if(m.value&&!(+m.value>=1&&+m.value<=12))e.push('חודש בין 1 ל-12.');if(Y&&!(Y.length==4&&+Y>=1900&&+Y<=new Date().getFullYear()))e.push('שנה בת 4 ספרות.');wr.textContent=e.join(' ')};
+  const e=[];if(d.value&&!(+d.value>=1&&+d.value<=31))e.push('יום בין 1 ל-31.');if(m.value&&!(+m.value>=1&&+m.value<=12))e.push('חודש בין 1 ל-12.');if(Y&&!(Y.length==4&&+Y>=1900&&+Y<=new Date().getFullYear()))e.push('שנה בת 4 ספרות.');
+  if(d.value&&m.value&&Y.length==4&&+Y>=1900&&+Y<=new Date().getFullYear()){const max=new Date(+Y,+M_,0).getDate();if(+D_>max)e.push('התאריך אינו קיים בלוח השנה.');if(l=='תאריך לידה'&&new Date(+Y,+M_-1,+D_)>new Date(new Date().setHours(0,0,0,0)))e.push('תאריך הלידה אינו יכול להיות בעתיד.')}wr.textContent=e.join(' ')};
  d.addEventListener('input',()=>{if(d.value.length==2)m.focus()});m.addEventListener('input',()=>{if(m.value.length==2)y.focus()});
  w.addEventListener('input',e=>{if(e.target===d||e.target===m||e.target===y)put()});
  w._sync=()=>{const v=h.value||'';let r=v.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(r){y.value=r[1];m.value=r[2];d.value=r[3]}else{const p=v.split('.');y.value=p.pop()||'';m.value=p.pop()||'';d.value=p.pop()||''}put()};
@@ -551,9 +553,18 @@ function arm(b,msg,fn){const t=b.textContent;let on=0,tm,t0=0;b.onclick=()=>{if(
 function start(i){document.body.classList.remove('cv');show(i)}
 function buildCover(){const r=document.getElementById('rm');r.innerHTML='';D.forEach((d,i)=>{{const cd=$('div',{},[$('b',{textContent:(i+1)+(KEY[i]?'★':'')+' '+SHORT[i]}),$('small',{textContent:BR[SHORT[i]]||''})]);cd.style.borderRight='4px solid '+ACC[i];r.append(cd)}});document.getElementById('cnt').textContent=D.length}
 function acc(){form.querySelectorAll('.q.acc').forEach(w=>{const sk=w.querySelector('.skip').checked,n=[...w.querySelectorAll('.row.gi')].filter(r=>r.querySelector('input[type=hidden]').value||r.querySelector('input[type=checkbox]').checked).length,ex=w.querySelector('textarea'),dn=sk||n>0||(ex&&ex.value.trim());w.classList.toggle('done',!!dn);w.querySelector('.cnt').textContent=sk?'✓ ללא קושי':(dn?'✓ '+(n?n+' סומנו':'נכתב'):'')})}
-function pend(){const d=document.getElementById('pend');d.innerHTML='';const L=D.length-1,miss=D.map((_,i)=>i).filter(i=>i<L&&!touched(i));
+function reviewFlags(){const a=[],S=l=>sels(l),V=l=>val(qf(l)),has=l=>!!String(V(l)||'').trim(),timeline=tcards().filter(tfull);
+ const therapy=S('טיפול נפשי').some(x=>x!='לא');if(therapy&&!has('טיפול: מתי ופירוט'))a.push('סומן טיפול נפשי, אך לא צוין מתי או פירוט. כדאי להשלים אם המידע זמין.');
+ const eating=S('הפרעת אכילה (אנורקסיה, בולימיה, אכילה בולמוסית או כל הפרעת אכילה אחרת)').some(x=>x!='לא');if(eating&&!has('הפרעת אכילה: מאיזו שנה, ופירוט אם רוצים'))a.push('סומנה הפרעת אכילה, אך לא צוינה תקופה או הערה נוספת.');
+ const dx=S('אבחונים קודמים').filter(x=>x!='לא');if(dx.length&&!has('אבחונים: שנה וממצאים עיקריים'))a.push('סומנו אבחונים קודמים, אך חסרים השנה או הממצאים העיקריים.');
+ const adj=S('התאמות בבחינות או בלימודים').filter(x=>x!='לא');if(adj.length&&!timeline.some(o=>['בית ספר יסודי','תיכון','לימודים אחרי התיכון'].includes(o.ty)))a.push('דווחו התאמות בלימודים, אך לא מופיעה תחנת לימודים בציר הזמן. כדאי לוודא שהמידע מתאר את אותה תקופה.');
+ const ended=timeline.filter(o=>['הפסיק/ה','נשר/ה','שחרור מוקדם','עזב/ה בגלל קשיים או בריאות','פוטר/ה'].includes(o.en));ended.forEach(o=>{if(!o.df&&!o.no&&!o.sp)a.push('בציר הזמן מופיעה הפסקה או עזיבה ב'+o.ty+', ללא סיבה או פירוט. כדאי לברר אם יש מידע נוסף.')});
+ const oa=V('בערך מתי (שנה, אפשר בערך)'),onset=S('מתי התחילו הקשיים שבגללם פנית לאבחון?');if((onset.length||oa)&&!has('התפקוד לפני שהתחילו הקשיים')&&!has('מהלך הקשיים'))a.push('צוינה תחילת הקשיים, אך חסר תיאור של התפקוד לפני כן או של מהלך הקשיים.');
+ return [...new Set(a)]}
+function pend(){const d=document.getElementById('pend');d.innerHTML='';const L=D.length-1,miss=D.map((_,i)=>i).filter(i=>i<L&&!touched(i)),flags=reviewFlags();
  d.append($('h3',{textContent:'לפני שמסיימים'}),$('p',{className:'sd',textContent:'אין חובה להשלים את כל הסעיפים. ניתן להמשיך כעת או לחזור ולהוסיף מידע בהמשך.'}));
- if(miss.length){d.append($('div',{className:'note',textContent:'סעיפים שעדיין לא מולאו:'}));const w=$('div',{className:'pgrid'});miss.forEach(i=>{const b=$('button',{type:'button',className:'pill',textContent:(i+1)+' '+SHORT[i]});b.onclick=()=>show(i);w.append(b)});d.append(w)}else d.append($('div',{className:'note ok',textContent:'כל הסעיפים מולאו. כל הכבוד!'}))}
+ if(miss.length){d.append($('div',{className:'note',textContent:'סעיפים שעדיין לא מולאו:'}));const w=$('div',{className:'pgrid'});miss.forEach(i=>{const b=$('button',{type:'button',className:'pill',textContent:(i+1)+' '+SHORT[i]});b.onclick=()=>show(i);w.append(b)});d.append(w)}else d.append($('div',{className:'note ok',textContent:'כל הסעיפים מולאו. כל הכבוד!'}));
+ if(flags.length)d.append($('div',{className:'review'},[$('b',{textContent:'נקודות שכדאי להשלים או לברר'}),$('ul',{},flags.map(x=>$('li',{textContent:x})))]))}
 function prog(){const t=D.map((_,i)=>touched(i));
  const n=t.filter(Boolean).length;document.getElementById('pf').style.width=n/D.length*100+'%';
  document.getElementById('ptxt').textContent='סעיף '+(cur+1)+' מתוך '+D.length+', מולאו '+n;if(CM&&!document.body.classList.contains('cv')){const S=steps(cur);if(S.length>1)document.getElementById('ptxt').textContent='סעיף '+(cur+1)+' מתוך '+D.length+' · שאלה '+(CI+1)+' מתוך '+S.length}
@@ -568,7 +579,9 @@ function qkeys(){const K=[],n={};D.forEach(([t,qs],i)=>qs.forEach(q=>{if(!q._e||
 function snap(){const Q={};qkeys().forEach(([k,q])=>{Q[k]=q.k=='t'?{gd:q._e._gd,c:[...q._e.querySelectorAll('.tc')].map(c=>ins(c).map(gv))}:q.k=='r'?{n:q._e.querySelectorAll('.row').length,v:ins(q._e).map(gv)}:ins(q._e).map(gv)});
  return {v:SV,exp:Date.now()+(EMB?2592e6:6048e5),cur,Q,K:D.map(d=>d._k?+d._k.querySelector('input').checked:0),fid:FID}}
 let FID=EMB&&EMB.meta?EMB.meta.id:'';
-function save(){try{localStorage.setItem(SK,JSON.stringify(snap()));const v=document.getElementById('sv');v.textContent='✓ נשמר';clearTimeout(window._sv);window._sv=setTimeout(()=>v.textContent='',1500)}catch(e){}}
+function save(){const v=document.getElementById('sv');try{const raw=JSON.stringify(snap());localStorage.setItem(SK,raw);if(localStorage.getItem(SK)!==raw)throw new Error('Save verification failed');v.classList.remove('savebad');v.textContent='✓ נשמר '+new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});clearTimeout(window._sv);window._sv=setTimeout(()=>v.textContent='',3500);return true}catch(e){v.classList.add('savebad');v.textContent='⚠ לא נשמר';toast('שמירת הטיוטה נכשלה. הורידו גיבוי או קובץ של השאלון.',6000);return false}}
+function backupAnswers(){try{const payload={kind:'neuropsych-intake-backup',version:SV,exportedAt:new Date().toISOString(),snapshot:snap()};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=$('a',{href:url,download:'neuropsych-intake-backup-'+new Date().toISOString().slice(0,10)+'.json'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('קובץ הגיבוי ירד למכשיר. שמרו אותו במקום בטוח.',4500)}catch(e){toast('לא הצלחנו ליצור קובץ גיבוי.',4000)}}
+function importAnswers(file){const rd=new FileReader();rd.onload=()=>{try{const p=JSON.parse(String(rd.result||'')),d=p.snapshot||p;if(p.kind&&p.kind!='neuropsych-intake-backup')throw new Error('Unknown backup');if(d.v!==SV||!d.Q||typeof d.Q!=='object')throw new Error('Unsupported backup');if(!confirm('שחזור הגיבוי יחליף את כל התשובות הפתוחות. להמשיך?'))return;const copy=JSON.parse(JSON.stringify(d));applyQ(copy.Q,copy.K||[]);form.querySelectorAll('.pg').forEach(w=>{const v=w.querySelector('input').value;w.querySelectorAll('.pill').forEach(c=>c.classList.toggle('on',!!v&&c.dataset.v==v));const dd=w.querySelector('input[type=text]');if(dd)dd.style.display=AH.test(v)?'':'none'});form.querySelectorAll('.tc').forEach(c=>c._sync());form.querySelectorAll('.q').forEach(w=>w._sync&&w._sync());vis();famup();tref();pv();prog();acc();show(copy.cur||0);if(save())toast('הגיבוי שוחזר בהצלחה.',3500)}catch(e){toast('קובץ הגיבוי אינו תקין או אינו תואם לגרסה זו.',5000)}};rd.onerror=()=>toast('לא הצלחנו לקרוא את קובץ הגיבוי.',4000);rd.readAsText(file)}
 function setRows(q,n){const rs=()=>q._e.querySelectorAll('.row'),ad=[...q._e.querySelectorAll('button')].find(x=>x.textContent=='הוסף שורה');while(rs().length<n)ad.click();while(rs().length>n)rs()[rs().length-1].remove()}
 function tclear(){const w=TQ()._e;w.querySelectorAll('.tc').forEach(c=>c.remove());return w}
 function cogmv(M){const k=n=>'7|'+n+'|1',T=M[k('תחושה וחושים')],F0=M[k('עייפות')];if(F0&&F0.length==4)M[k('עייפות')]=[F0[0],F0[1],F0[2],'',0,F0[3]];if(!T||T.length!=14)return;
@@ -678,7 +691,8 @@ function famup(){const {m,n}=who();
  form.querySelectorAll('.fam').forEach(e=>{e.textContent=m=='f'?'ממלאים עבור '+n+': ענו על '+n+' ולא על עצמכם. מה שאינכם יודעים אפשר לסמן ״לא יודע/ת״ או לדלג, ונשלים בפגישה.':m=='j'?'ממלאים יחד: התשובות הן על '+n+'. אם אתם רואים משהו אחרת, אפשר לציין זאת בהערות.':'';e.style.display=m?'':'none'});
  const q=qf('במילים שלך: מה הקשיים שאתם מרגישים, ומה הכי מפריע?');if(q&&q._e)q._e.querySelector('b').textContent=m=='f'?'במילים שלכם: אילו קשיים אתם רואים אצל '+n+', ומה הכי מפריע?':q.l;
  const nl=qf('שם מלא');if(nl&&nl._e)nl._e.querySelector('b').textContent=m=='f'?'שם מלא של המאובחן/ת':nl.l}
-const upd=()=>{vis();famup();tref();pv();prog();acc();if(cur==D.length-1)pend();save()};form.addEventListener('input',upd);form.addEventListener('change',upd);
+const upd=()=>{vis();famup();tref();pv();prog();acc();if(cur==D.length-1)pend();save()};form.addEventListener('input',upd);form.addEventListener('change',upd);addEventListener('pagehide',()=>save());
+document.getElementById('backup').onclick=backupAnswers;document.getElementById('import').onclick=()=>document.getElementById('importfile').click();document.getElementById('importfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)importAnswers(f);e.target.value=''});
 document.getElementById('prv').onclick=()=>{if(CM&&CI>0){CI--;cardDraw();setTh();scrollTo(0,0);return}if(cur>0){CI=-1;show(cur-1)}};
 document.getElementById('nxt').onclick=()=>{if(CM&&CI<steps(cur).length-1){CI++;cardDraw();setTh();scrollTo(0,0);return}const o=cur,had=touched(o);CI=0;show(o+1);if(had)toast('כל הכבוד על סעיף '+(o+1)+'!')};
 famup();
@@ -758,11 +772,11 @@ function summary(out){
   if(!why.length)return;const t=r.ty+(r.cells[0]?' ('+r.cells[0].replace(/ \(גיל.*\)$/,'')+')':'')+': '+why.join(', ');(oa&&r.a&&r.a<oa&&(r.b||r.a)<oa?PRE:POST).push(t)});
  let RS=G_('פנה','פנתה','פנה/תה')+' לאבחון בעקבות '+(DOM.length?'קשיים בתחומי '+andJ(DOM):'הקשיים שתוארו');
  if(how||oa)RS+=' שהופיעו'+(how=='בבת אחת, אחרי אירוע'?' בבת אחת':how=='בהדרגה'?' בהדרגה':'')+(oa?' ב-'+oa:'');
- if(cz.length)RS+=', לאחר '+andJ(cz.map(m=>m.t));else if(cs.length)RS+=' (גורם משוער: '+cs.join(', ')+')';
+ if(cz.length)RS+=', לאחר '+andJ(cz.map(m=>m.t));
+ if(cs.length)RS+='; בנוסף, דווח גורם משוער: '+cs.join(', ');
  RS+='.';if(qs_)RS+=' במטרה לברר: '+qs_.replace(/[.\s]+$/,'')+'.';
  const BG=MC.filter(m=>!cz.includes(m)).sort((a,b)=>(a.n||9999)-(b.n||9999));if(BG.length)RS+=' ברקע: '+BG.map(m=>m.t+(m.y?' ('+m.y+')':'')).join(', ')+'.';
- if(oa&&PRE.length)RS+=' קשיים קודמים: '+PRE.join('; ')+'.';
- P(RS);
+ H('תיאור ראשוני לפי הדיווח');P(RS);
  H('רקע ושפה');
  const sib=V('מספר אחים ואחיות (לא כולל אותך)'),bo=V('במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)');
  KV([['שפת אם',Jn(S('שפת אם'))],['שליטה בעברית',Jn(['דיבור','קריאה','כתיבה'].map(k=>{const v=S('שליטה בעברית: '+k)[0];return v&&k+' '+v}))],['ארץ לידה ועלייה',Jn([V('ארץ לידה'),V('תאריך עלייה (אם רלוונטי)')&&'עלייה: '+V('תאריך עלייה (אם רלוונטי)')])],['שפת לימוד בבית הספר',V('באיזו שפה למדת בבית הספר? (למשל עברית, רוסית, ערבית, אנגלית)')],
@@ -773,13 +787,13 @@ function summary(out){
   ['תחילת הקשיים',Jn([S('מתי התחילו הקשיים שבגללם פנית לאבחון?')[0],V('בערך מתי (שנה, אפשר בערך)'),S('הקשיים הופיעו בבת אחת או בהדרגה?')[0]])],['גורם משוער',Jn(S('מה לדעתכם גרם לקשיים שבגללם פניתם לאבחון, או הקדים אותם?'))],['נסיבות סביב ההתחלה',V('אירוע או נסיבות סביב ההתחלה')],
   ['מהלך',S('מהלך הקשיים')[0]],['תפקוד לפני הקשיים',S('התפקוד לפני שהתחילו הקשיים')[0]],[oa?'השפעה על התפקוד':'קשיים במסלול החיים',(oa?POST:[...PRE,...POST]).join('; ')],['ניסיונות קודמים',S('ניסיונות קודמים לטפל בקשיים').includes('כן')?(V('אם כן: מה נוסה')||'כן'):''],
   ['הליכים ונכות',Jn([S('הליך מתנהל (תביעה, ועדה, ערר)').includes('כן')&&'הליך מתנהל',S('מוכר/ת עם אחוזי נכות').includes('כן')&&Jn(['נכות'+(V('כמה אחוזי נכות')?' '+V('כמה אחוזי נכות').replace(/%/g,'')+'%':''),Jn(S('אחוזי הנכות הוכרו על ידי')),V('על מה הוכרו (סוג הליקוי)')])])],['רקע פלילי',Jn(S('רקע פלילי').filter(o=>!no(o)))],
-  [oa?'קשיים קודמים':'',PRE.join('; ')]]);
+  ]);
  H('רקע רפואי');
  const MX=MC.map(m=>({...m,d:''})),ed=S('הפרעת אכילה (אנורקסיה, בולימיה, אכילה בולמוסית או כל הפרעת אכילה אחרת)')[0],edt=V('הפרעת אכילה: מאיזו שנה, ופירוט אם רוצים'),tp=S('טיפול נפשי')[0];
  if(ed&&ed!='לא')MX.push({a:'נפשי',t:'הפרעת אכילה ('+ed+')',y:yr4_(edt)?String(yr4_(edt)):'',n:yr4_(edt),d:edt});
  if(tp&&tp!='לא'){const tt=V('טיפול: מתי ופירוט');MX.push({a:'נפשי',t:'טיפול נפשי '+tp+(S('סוג הטיפול').length?': '+Jn(S('סוג הטיפול')):''),y:yr4_(tt)?String(yr4_(tt)):'',n:yr4_(tt),d:tt})}
  MX.sort((a,b)=>(b.n||-1)-(a.n||-1));
- MEDY.forEach(l=>{const d=V(l+': פירוט');if(!d)return;const r=MX.find(m=>m.a==l&&!m.d);if(r)r.d=d;else MX.push({a:l,t:'',y:'',n:0,d})});
+ MEDY.forEach(l=>{const d=V(l+': פירוט');if(d)MX.push({a:l,t:'פירוט נוסף בתחום',y:'',n:0,d})});
  if(!TB(['שנה','תחום','מצב','פירוט'],MX.map(m=>[m.y,m.a,m.t,m.d])))P('לא סומנו מצבים רפואיים.');
  const md=qf('תרופות'),MD=md&&md._e&&!hid(md)?[...md._e.querySelectorAll('.row')].map(r=>[...r.children].filter(c=>c.tagName!='BUTTON').map(c=>c.tagName=='DIV'?c.querySelector('input').value:c.value)).filter(r=>r.some(Boolean)):[];
  if(MD.length){box.append($('p',{},[bd('תרופות קבועות')]));TB(['תרופה','מינון','סיבה','מתי התחילה','שימוש'],MD)}else if(S('האם את/ה נוטל/ת תרופות באופן קבוע?')[0]=='לא')P('תרופות קבועות: אין.');
