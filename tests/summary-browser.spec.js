@@ -155,6 +155,25 @@ test('[concise] concise self-report preserves short answers and unknown details'
   await expect(summary).toContainText('המידע מבוסס על דיווח עצמי');
 });
 
+test('[conditional] marital status controls the relevant visible year field', async ({ page }) => {
+  await openApp(page);
+  await selectChoice(page, 'מצב משפחתי', 'נשוי/אה');
+  const marriageYear = page.locator('#form > section[data-s="0"] .q[data-l="שנת נישואים"] input[data-l="שנת נישואים"]');
+  await expect(marriageYear).toBeVisible();
+  await marriageYear.fill('2010');
+
+  await selectChoice(page, 'מצב משפחתי', 'גרוש/ה');
+  await expect(marriageYear).toBeHidden();
+  const divorceYear = page.locator('#form > section[data-s="0"] .q[data-l="שנת גירושים"] input[data-l="שנת גירושים"]');
+  await expect(divorceYear).toBeVisible();
+  await divorceYear.fill('2022');
+
+  await selectChoice(page, 'מצב משפחתי', 'נשוי/אה');
+  await expect(marriageYear).toBeVisible();
+  await expect(divorceYear).toBeHidden();
+  await expect(marriageYear).toHaveValue('2010');
+});
+
 test('[complex] complex history preserves medical and prior-assessment details', async ({ page }) => {
   await openApp(page);
   await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
@@ -163,10 +182,8 @@ test('[complex] complex history preserves medical and prior-assessment details',
   await textAnswer(page, 'רפואי כללי: פירוט', 'אובחן בשנת 2018. מטופל תרופתית.');
   await selectChoice(page, 'אבחונים קודמים', 'נוירופסיכולוגי בבגרות');
   await textAnswer(page, 'אבחונים: שנה וממצאים עיקריים', '2024: קושי בזיכרון מילולי ובקשב.');
-  await selectChoice(page, 'מצב משפחתי', 'נשוי/אה');
-  await selectChoice(page, 'יד דומיננטית', 'ימין');
-  await textAnswer(page, 'שנת נישואים', '2010');
   await selectChoice(page, 'מצב משפחתי', 'גרוש/ה');
+  await selectChoice(page, 'יד דומיננטית', 'ימין');
   await textAnswer(page, 'שנת גירושים', '2022');
   await textAnswer(page, 'שנים בארץ וגיל תחילת עברית', 'עלה בשנת 2001, התחיל ללמוד עברית בגיל 8.');
   await selectChoice(page, 'רקע פלילי', 'הרשעה בעבר');
