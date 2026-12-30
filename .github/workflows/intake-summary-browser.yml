@@ -14,5 +14,4 @@ jobs:
           node-version: 20
       - run: npm install --no-save @playwright/test
       - run: npx playwright install --with-deps chromium
-      - run: node tests/serve.mjs > /tmp/intake-server.log 2>&1 &
       - run: npx playwright test tests/summary-browser.spec.js
