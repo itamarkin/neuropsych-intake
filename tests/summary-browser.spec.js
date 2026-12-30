@@ -258,12 +258,32 @@ test('[cardmode] card navigation respects hidden fields and reaches the declarat
   await advanceByNextUntil(page, () => finalSection.evaluate(el => el.classList.contains('on')), 100, 'declaration section', true);
   await expect(finalSection).toHaveClass(/on/);
   await expect(finalSection.getByText('אני מצהיר/ה כי', { exact: true })).toBeVisible();
+  console.log('[cardmode declaration field diagnostic]', JSON.stringify(await page.evaluate(() => {
+    const section = document.querySelector('#form > section[data-s="10"]');
+    const field = section?.querySelector('input[data-l="שם מלא"]');
+    const q = field?.closest('.q');
+    const currentSteps = typeof steps === 'function' && typeof cur !== 'undefined' ? steps(cur) : [];
+    const activeStep = currentSteps[typeof CI !== 'undefined' ? CI : -1];
+    return {
+      cur: typeof cur !== 'undefined' ? cur : null,
+      CI: typeof CI !== 'undefined' ? CI : null,
+      stepCount: currentSteps.length,
+      activeStepLabels: activeStep?.els?.map(el => ({ tag: el.tagName, label: el.dataset?.l || null, classes: el.className })) || [],
+      field: field ? { outerHTML: field.outerHTML, rect: (() => { const r = field.getBoundingClientRect(); return { width: r.width, height: r.height }; })() } : null,
+      question: q ? { label: q.dataset.l || null, classes: q.className, rect: (() => { const r = q.getBoundingClientRect(); return { width: r.width, height: r.height }; })() } : null,
+      visibleQuestions: [...(section?.querySelectorAll('.q') || [])].filter(el => el.getClientRects().length).map(el => ({ label: el.dataset.l || null, classes: el.className }))
+    };
+  })));
   await expect(finalSection.locator('input[data-l="שם מלא"]')).toBeVisible();
 });
 
 test('[structure] steps and touched preserve their pre-wrapper section behavior', async ({ page }) => {
+  console.log('[structure] start');
   await openApp(page);
-  const compare = async () => page.evaluate(() => {
+  console.log('[structure] openApp complete');
+  const compare = async (stage) => {
+    console.log('[structure] compare start', stage);
+    const result = await page.evaluate(() => {
     const normalize = (steps, section) => steps.map(step => ({
       els: step.els.map(el => [...section.children].indexOf(el)),
       g: step.g ? [...section.children].indexOf(step.g) : null,
@@ -301,30 +321,45 @@ test('[structure] steps and touched preserve their pre-wrapper section behavior'
         expectedStepCount: legacySteps(section).length
       };
     });
-  });
-  const initial = await compare();
+    console.log('[structure] compare complete', stage, JSON.stringify(result));
+    return result;
+  };
+  const initial = await compare('initial');
+  console.log('[structure] initial assertions start');
   expect(initial).toHaveLength(11);
   for (const section of initial) {
+    console.log('[structure] initial section assertions', section.section, JSON.stringify(section));
     expect(section.stepsMatch, `steps() differs in section ${section.section}`).toBeTruthy();
     expect(section.touchedMatches, `touched() differs in section ${section.section}`).toBeTruthy();
     expect(section.actualStepCount).toBe(section.expectedStepCount);
   }
+  console.log('[structure] initial assertions complete');
   const firstText = page.locator('#form > section[data-s="0"] input[type="text"]').first();
+  console.log('[structure] first text fill start');
   await firstText.fill('בדיקת touched');
-  const afterInput = await compare();
+  console.log('[structure] first text fill complete');
+  const afterInput = await compare('afterInput');
   for (const section of afterInput) {
+    console.log('[structure] afterInput section assertions', section.section, JSON.stringify(section));
     expect(section.stepsMatch, `steps() changed unexpectedly in section ${section.section}`).toBeTruthy();
     expect(section.touchedMatches, `touched() changed unexpectedly in section ${section.section}`).toBeTruthy();
   }
+  console.log('[structure] afterInput assertions complete');
   const skip = page.locator('#form > section[data-s] .skip').first();
-  if (await skip.count()) {
+  const skipCount = await skip.count();
+  console.log('[structure] skip count', skipCount);
+  if (skipCount) {
+    console.log('[structure] skip check start', await skip.evaluate(el => ({ checked: el.checked, section: el.closest('section[data-s]')?.dataset.s })));
     await skip.check();
-    const afterSkip = await compare();
+    console.log('[structure] skip check complete');
+    const afterSkip = await compare('afterSkip');
     for (const section of afterSkip) {
+      console.log('[structure] afterSkip section assertions', section.section, JSON.stringify(section));
       expect(section.stepsMatch, `steps() differs after skip toggle in section ${section.section}`).toBeTruthy();
       expect(section.touchedMatches, `touched() differs after skip toggle in section ${section.section}`).toBeTruthy();
     }
   }
+  console.log('[structure] complete');
 });
 
 test('[draft] saved answers survive refresh in list and card modes', async ({ page }) => {
