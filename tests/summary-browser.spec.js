@@ -1,57 +1,101 @@
 import { test, expect } from '@playwright/test';
 
-
-
+const BASE = 'http://127.0.0.1:4173/index.html';
+const errors = new WeakMap();
 
 async function openApp(page) {
-  await page.addInitScript(() => { addEventListener('error', e => console.log('SCRIPT_ERROR_LOCATION:', e.message, e.filename, e.lineno, e.colno)); });
-  page.on('pageerror', error => console.log('PAGEERROR:', error.stack || error.message));
-  page.on('console', message => { if (message.type() === 'error') console.log('BROWSER CONSOLE:', message.text()); });
-  await page.goto('http://127.0.0.1:4173/index.html');
-  console.log('BEFORE START:', await page.locator('#form').innerHTML());
+  errors.set(page, []);
+  page.on('pageerror', error => errors.get(page).push(error.stack || error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') errors.get(page).push('console: ' + message.text());
+  });
+  await page.addInitScript(() => localStorage.clear());
+  await page.goto(BASE);
+  await expect(page.locator('#go1')).toBeVisible();
   await page.locator('#go1').click();
-  await page.waitForTimeout(500);
-  console.log('AFTER START:', (await page.locator('#form').innerHTML()).slice(0,1200));
-  await expect(page.locator('#form h2').first()).toBeAttached({timeout:5000});
-  await expect(page.locator('#form .q[data-l]').first()).toBeVisible();
-}
-async function textAnswer(page, label, value) {
-  const q = page.locator('.q[data-l]').filter({ has: page.locator('input,textarea') }).filter({ hasText: label }).first();
-  const field = q.locator('textarea, input[type=text], input[type=date]').first();
-  await field.fill(value);
-}
-async function selectChoice(page, question, choice) {
-  const q = page.locator('.q[data-l]').filter({ hasText: question }).first();
-  await q.getByText(choice, { exact: true }).click();
-}
-async function makeSummary(page) {
-  await page.locator('#pdf').click();
-  await page.locator('#dlg #no').click();
-  return page.locator('#out .sumb');
+  await expect(page.locator('#form > [data-s="0"]').first()).toBeVisible();
 }
 
-test('simulation 1: concise self-report keeps short answers and unknown information', async ({ page }) => {
+async function question(page, label) {
+  const found = await page.locator('#form .q[data-l]').evaluateAll((items, wanted) => {
+    const index = items.findIndex(item => item.getAttribute('data-l') === wanted);
+    if (index < 0) return null;
+    return { index, section: Number(items[index].dataset.s) };
+  }, label);
+  expect(found, `Question not found by its stable data-l value: ${label}`).not.toBeNull();
+  await page.locator('#mn button').nth(found.section).click();
+  const q = page.locator('#form .q[data-l]').nth(found.index);
+  await expect(q, `Question is hidden or unavailable: ${label}`).toBeVisible({ timeout: 4000 });
+  return q;
+}
+
+async function textAnswer(page, label, value) {
+  const q = await question(page, label);
+  const field = q.locator('textarea, input[type="text"], input[type="date"]').first();
+  await expect(field, `Text field is not visible: ${label}`).toBeVisible();
+  await field.fill(value);
+}
+
+async function selectChoice(page, label, choice) {
+  const q = await question(page, label);
+  const option = q.getByText(choice, { exact: true });
+  await expect(option, `Choice not found: ${label} → ${choice}`).toBeVisible();
+  await option.click();
+}
+
+async function makeSummary(page) {
+  await page.locator('#mn button').nth(10).click();
+  await expect(page.locator('#vw')).toBeVisible();
+  await page.locator('#vw').click();
+  await expect(page.locator('#pvw')).toBeVisible();
+  const summary = page.locator('#docv .sumb');
+  await expect(summary).toBeVisible();
+  return summary;
+}
+
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status === testInfo.expectedStatus) return;
+  const captured = errors.get(page) || [];
+  await testInfo.attach('browser-diagnostics.txt', {
+    body: Buffer.from([
+      'URL: ' + page.url(),
+      'Page errors:',
+      ...captured,
+      'Visible questions:',
+      ...(await page.locator('#form .q:visible').evaluateAll(items =>
+        items.map(item => (item.dataset.l || '(no data-l)') + ' | ' + (item.innerText || '').slice(0, 180))
+      ).catch(() => []))
+    ].join('\n')),
+    contentType: 'text/plain'
+  });
+  await testInfo.attach('failure-screenshot.png', {
+    body: await page.screenshot({ fullPage: true }).catch(() => Buffer.from([])),
+    contentType: 'image/png'
+  });
+});
+
+test('[concise] concise self-report preserves short answers and unknown details', async ({ page }) => {
   await openApp(page);
   await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
   await textAnswer(page, 'שם מלא', 'נבדק סימולציה א');
+  await selectChoice(page, 'היסטוריה במשפחה (הורים, אחים, ילדים)', 'דמנציה או אלצהיימר');
   await textAnswer(page, 'משפחה: מי ומתי', 'לא יודע/ת');
   await textAnswer(page, 'במילים שלך: מה הקשיים שאתם מרגישים, ומה הכי מפריע?', 'שוכח פגישות. זה מפריע בעבודה.');
   const summary = await makeSummary(page);
   await expect(summary).toContainText('נבדק סימולציה א');
   await expect(summary).toContainText('לא יודע/ת');
+  await expect(summary).toContainText('דמנציה או אלצהיימר');
   await expect(summary).toContainText('שוכח פגישות');
-  await expect(summary).toContainText('רקע משפחתי');
+  await expect(summary).toContainText('המידע מבוסס על דיווח עצמי');
 });
 
-test('simulation 2: complex history preserves medical and prior-assessment details', async ({ page }) => {
+test('[complex] complex history preserves medical and prior-assessment details', async ({ page }) => {
   await openApp(page);
   await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
   await textAnswer(page, 'שם מלא', 'נבדק סימולציה ב');
-  const medical = page.locator('.q[data-l="רפואי כללי"]');
-  await medical.getByText('יתר לחץ דם', { exact: true }).click();
+  await selectChoice(page, 'רפואי כללי', 'יתר לחץ דם');
   await textAnswer(page, 'רפואי כללי: פירוט', 'אובחן בשנת 2018. מטופל תרופתית.');
-  const previous = page.locator('.q[data-l="אבחונים קודמים"]');
-  await previous.getByText('נוירופסיכולוגי בבגרות', { exact: true }).click();
+  await selectChoice(page, 'אבחונים קודמים', 'נוירופסיכולוגי בבגרות');
   await textAnswer(page, 'אבחונים: שנה וממצאים עיקריים', '2024: קושי בזיכרון מילולי ובקשב.');
   const summary = await makeSummary(page);
   await expect(summary).toContainText('נבדק סימולציה ב');
@@ -61,7 +105,7 @@ test('simulation 2: complex history preserves medical and prior-assessment detai
   await expect(summary).toContainText('זיכרון מילולי');
 });
 
-test('simulation 3: proxy completion is identified as family report', async ({ page }) => {
+test('[proxy] family report is identified without claiming direct patient report', async ({ page }) => {
   await openApp(page);
   await selectChoice(page, 'מי ממלא את השאלון?', 'בן/בת משפחה או אדם קרוב');
   await textAnswer(page, 'אם לא המאובחן/ת: שם וקרבה', 'בת זוג');
@@ -72,4 +116,31 @@ test('simulation 3: proxy completion is identified as family report', async ({ p
   await expect(summary).toContainText('בת זוג');
   await expect(summary).toContainText('אינו מוצג כדיווח ישיר של הנבדק');
   await expect(summary).toContainText('שוכח שיחות');
+  await expect(summary).not.toContainText('המידע מבוסס על דיווח עצמי');
+});
+
+test('[joint] joint completion carries a general source warning only', async ({ page }) => {
+  await openApp(page);
+  await selectChoice(page, 'מי ממלא את השאלון?', 'מילוי משותף');
+  await textAnswer(page, 'שם מלא', 'נבדק סימולציה ד');
+  await textAnswer(page, 'במילים שלך: מה הקשיים שאתם מרגישים, ומה הכי מפריע?', 'יש קושי לזכור שיחות.');
+  const summary = await makeSummary(page);
+  await expect(summary).toContainText('השאלון מולא במשותף');
+  await expect(summary).toContainText('יש לברר בפגישה מי מסר כל פרט');
+  await expect(summary).not.toContainText('המידע מבוסס על דיווח עצמי');
+  await expect(summary).not.toContainText('דיווחו של בן משפחה');
+});
+
+test('[empty] unanswered medical questions are not converted into negative findings', async ({ page }) => {
+  await openApp(page);
+  const summary = await makeSummary(page);
+  await expect(summary).not.toContainText('לא סומנו מצבים רפואיים');
+  await expect(summary).not.toContainText('אין אף אחד');
+});
+
+test('[negative] an explicit negative medical answer is preserved', async ({ page }) => {
+  await openApp(page);
+  await selectChoice(page, 'נוירולוגי', 'אין אף אחד');
+  const summary = await makeSummary(page);
+  await expect(summary).toContainText('אין אף אחד');
 });
