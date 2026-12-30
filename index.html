@@ -747,7 +747,7 @@ function summary(out){
  const box=$('div',{className:'sumb'}),H=t=>box.append($('h3',{textContent:t})),P=t=>{if(t)box.append($('p',{textContent:t}))},S=l=>sels(l),V=l=>val(qf(l)),Jn=a=>a.filter(Boolean).join(', ');
  const KV=rows=>{rows=rows.filter(r=>r&&r[1]&&String(r[1]).trim());if(!rows.length)return 0;const tb=$('table',{className:'kv'});rows.forEach(([k,v])=>tb.append($('tr',{},[$('th',{textContent:k}),$('td',{textContent:v})])));box.append(tb);return 1};
  const TB=(head,rows)=>{if(!rows.length)return 0;const tb=$('table',{className:head.length>4?'wide':''}),hr=$('tr');head.forEach(h=>hr.append($('th',{textContent:h})));tb.append(hr);rows.forEach(r=>{const tr=$('tr');r.forEach(c=>tr.append($('td',{textContent:c||''})));tb.append(tr)});box.append(tb);return 1};
- const no=v=>!v||['אין אף אחד','לא','לא יודע/ת','אין'].includes(v);
+ const no=v=>!v||['אין אף אחד','לא','אין'].includes(v); // ״לא יודע/ת״ הוא מידע חסר, לא תשובה שלילית, ולכן נשמר בתקציר
  // who
  const nm=V('שם מלא'),sx=S('מין')[0],f=sx=='נקבה',ag=ageOf(),fam=who();
  const G_=(m,w,n)=>f?w:sx=='זכר'?m:n,yr4_=v=>{const m=String(v||'').match(/\d{4}/);return m?+m[0]:0},andJ=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' ו'+a[a.length-1];
@@ -848,16 +848,16 @@ function summary(out){
  const service=life.filter(r=>r.ty=='שירות צבאי או לאומי').map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
  const jobs=life.filter(r=>r.ty=='עבודה').map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
  const events=life.filter(r=>['אירוע משמעותי','תקופה אחרת'].includes(r.ty)).map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
+ NP('רקע משפחתי',familyHistory.length?[familyHistory.join('; ')+'.']:[]);
+const familyHistory=clean([
+  C('היסטוריה במשפחה (הורים, אחים, ילדים)').length&&'היסטוריה רפואית או נפשית במשפחה: '+choiceText('היסטוריה במשפחה (הורים, אחים, ילדים)'),
+  F('משפחה: מי ומתי'),
+ ]);
  NP('שירות, תעסוקה ואירועים משמעותיים',[service.length?'במהלך השירות הצבאי או הלאומי: '+service.join('. ')+'.':'',jobs.length?'בתחום התעסוקתי: '+jobs.join('. ')+'.':'',C('מצב תעסוקתי כיום').length?'המצב התעסוקתי הנוכחי: '+C('מצב תעסוקתי כיום')[0]+(F('אם לא עובד/ת: ממתי ומדוע')?' ('+F('אם לא עובד/ת: ממתי ומדוע')+')')+'.':'',F('פרופיל צבאי')?'פרופיל צבאי: '+F('פרופיל צבאי')+'.':'',C('חשיפה').length?'דווחה '+choiceText('חשיפה')+'.':'',events.length?'אירועים ותקופות נוספות: '+events.join('. ')+'.':'']);
  H('3. אירוע הפגיעה ומהלכה עד היום');
  NP('מהלך הקשיים והשינוי בתפקוד',onset.length?[onset.join('; ')+'.']:[]);
  const medical=MEDY.flatMap(l=>{const selected=C(l);if(!selected.length)return [];if(selected.includes('אין אף אחד'))return ['לא דווח על מצבים בתחום '+l];const rows=MC.filter(m=>m.a===l).map(m=>(m.y?'בשנת '+m.y+': ':'')+m.a+' — '+m.t);return rows.length?rows:selected.map(v=>l+' — '+v)});
  const medDetails=clean(MEDY.map(l=>F(l+': פירוט')&&l+': '+F(l+': פירוט')));
- const familyHistory=clean([
-  C('היסטוריה במשפחה (הורים, אחים, ילדים)').length&&'היסטוריה רפואית או נפשית במשפחה: '+choiceText('היסטוריה במשפחה (הורים, אחים, ילדים)'),
-  F('משפחה: מי ומתי'),
- ]);
- NP('רקע משפחתי ורפואי במשפחה',familyHistory.length?[familyHistory.join('; ')+'.']:[]);
  const previousAssessments=clean([
   C('אבחונים קודמים').length&&'אבחונים קודמים: '+choiceText('אבחונים קודמים'),
   F('אבחונים: שנה וממצאים עיקריים')
