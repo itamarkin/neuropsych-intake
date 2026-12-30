@@ -110,6 +110,7 @@ const browserResult = await (async () => {
   }
 })();
 results.push(browserResult);
+}
 
 for (const result of results) {
   console.log(`${result.ok ? 'PASS' : 'FAIL'} | ${result.name}`);
