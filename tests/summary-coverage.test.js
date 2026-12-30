@@ -37,7 +37,7 @@ const explicitRoutes = {
 };
 
 function questionnaireLabels() {
-  return [...new Set([...questionnaire.matchAll(/\b(?:f|c|m)\('((?:\\\\.|[^'])*)'/g)].map(match => match[1]))];
+  return [...new Set([...questionnaire.matchAll(/\\b(?:f|c|m)\\('([^']*)'/g)].map(match => match[1]))];
 }
 
 test('every fixed questionnaire field has a declared route into the summary or an explicit exclusion', () => {
