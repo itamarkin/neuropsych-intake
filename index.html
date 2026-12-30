@@ -792,6 +792,7 @@ function summary(out){
  const detailText=r=>clean((r.cells||[]).slice(1)).join('; ');
  const life=tdata().R.filter(r=>!['רפואי','תחילת הקשיים','אירוע משפחתי'].includes(r.ty));
  const person=clean([
+  nm&&'שם: '+nm,
   sx&&((sx=='זכר'?'גבר':sx=='נקבה'?'אישה':'נבדק/ת')),
   ageOf()&&'בן/בת '+ageOf(),
   C('מצב משפחתי').length&&gmar(C('מצב משפחתי')[0],sx),
