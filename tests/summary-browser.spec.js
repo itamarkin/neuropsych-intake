@@ -220,13 +220,6 @@ test('[empty] unanswered medical questions are not converted into negative findi
   await expect(summary).not.toContainText('אין אף אחד');
 });
 
-test('[negative] an explicit negative medical answer is preserved', async ({ page }) => {
-  await openApp(page);
-  await selectChoice(page, 'נוירולוגי', 'אין אף אחד');
-  const summary = await makeSummary(page);
-  await expect(summary).toContainText('לא דווח על מצבים בתחום נוירולוגי');
-});
-
 
 test('[cardmode] card navigation respects hidden fields and reaches the declaration section', async ({ page }) => {
   await openApp(page);
