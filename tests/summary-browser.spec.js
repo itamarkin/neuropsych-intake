@@ -1,12 +1,13 @@
 import { test, expect } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+
 
 async function openApp(page) {
-  await page.setContent(html, { waitUntil: 'domcontentloaded' });
+  await page.goto(pathToFileURL(resolve('index.html')).href);
   await page.locator('#go1').click();
-  await page.waitForSelector('#form .q[data-l]', { state: 'attached' });
+  await page.waitForSelector('#form h2', { state: 'attached' });
   await expect(page.locator('#form .q[data-l]').first()).toBeVisible();
 }
 async function textAnswer(page, label, value) {
