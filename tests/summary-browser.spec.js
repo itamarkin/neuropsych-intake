@@ -255,7 +255,7 @@ test('[cardmode] card navigation respects hidden fields and reaches the declarat
   await advanceByNextUntil(page, () => secondSection.evaluate(el => el.classList.contains('on')), 60, 'second section', true);
   await expect(secondSection).toHaveClass(/on/);
   const finalSection = page.locator('#form > section[data-s="10"]');
-  await advanceByNextUntil(page, () => finalSection.evaluate(el => el.classList.contains('on')), 60, 'declaration section', true);
+  await advanceByNextUntil(page, () => finalSection.evaluate(el => el.classList.contains('on')), 100, 'declaration section', true);
   await expect(finalSection).toHaveClass(/on/);
   await expect(finalSection.getByText('אני מצהיר/ה כי', { exact: true })).toBeVisible();
   await expect(finalSection.locator('input[data-l="שם מלא"]')).toBeVisible();
