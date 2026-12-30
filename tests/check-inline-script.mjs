@@ -91,7 +91,8 @@ record('9. SWC parser', () => {
   return 'SWC parsed script';
 });
 
-if (!selectedCheck || selectedCheck === '10') {\nconst browserResult = await (async () => {
+if (!selectedCheck || selectedCheck === '10') {
+const browserResult = await (async () => {
   let browser;
   try {
     browser = await chromium.launch({ headless: true });
