@@ -5,7 +5,9 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 async function openApp(page) {
   await page.setContent(html, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('.q[data-l]');
+  await page.locator('#go1').click();
+  await page.waitForSelector('#form .q[data-l]', { state: 'attached' });
+  await expect(page.locator('#form .q[data-l]').first()).toBeVisible();
 }
 async function textAnswer(page, label, value) {
   const q = page.locator('.q[data-l]').filter({ has: page.locator('input,textarea') }).filter({ hasText: label }).first();
@@ -18,6 +20,7 @@ async function selectChoice(page, question, choice) {
 }
 async function makeSummary(page) {
   await page.locator('#pdf').click();
+  await page.locator('#dlg #no').click();
   return page.locator('#out .sumb');
 }
 
