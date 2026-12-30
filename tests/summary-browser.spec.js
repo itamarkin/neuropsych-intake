@@ -37,7 +37,7 @@ async function question(page, label) {
   return q;
 }
 
-async function advanceByNextUntil(page, isDone, limit = 60, description = 'target', diagnostic = false) {
+async function advanceByNextUntil(page, isDone, limit = 100, description = 'target', diagnostic = false) {
   const state = () => page.evaluate(() => {
     const nxt = document.querySelector('#nxt');
     const style = nxt ? getComputedStyle(nxt) : null;
@@ -59,15 +59,30 @@ async function advanceByNextUntil(page, isDone, limit = 60, description = 'targe
       stepCount: typeof steps === 'function' && typeof cur !== 'undefined' ? steps(cur).length : null
     };
   });
-  for (let clicks = 0; clicks < limit; clicks++) {
-    if (await isDone()) return clicks;
-    if (diagnostic) console.log('[cardmode before #nxt]', description, clicks + 1, JSON.stringify(await state()));
+  let activeSection = (await state()).activeSection;
+  let clicksInSection = 0;
+  let totalClicks = 0;
+  const maxTotalClicks = 1100;
+  while (totalClicks < maxTotalClicks) {
+    if (await isDone()) return totalClicks;
+    const before = await state();
+    if (before.activeSection !== activeSection) {
+      activeSection = before.activeSection;
+      clicksInSection = 0;
+    }
+    if (clicksInSection >= limit) {
+      if (diagnostic) console.log('[cardmode section limit reached]', description, JSON.stringify(before));
+      throw new Error(`Could not leave section ${activeSection} after ${limit} clicks on #nxt while reaching ${description}`);
+    }
+    clicksInSection++;
+    totalClicks++;
+    if (diagnostic) console.log('[cardmode before #nxt]', description, clicksInSection, JSON.stringify(before));
     await page.locator('#nxt').click();
-    if (diagnostic) console.log('[cardmode after #nxt]', description, clicks + 1, JSON.stringify(await state()));
+    if (diagnostic) console.log('[cardmode after #nxt]', description, clicksInSection, JSON.stringify(await state()));
   }
-  if (await isDone()) return limit;
+  if (await isDone()) return totalClicks;
   if (diagnostic) console.log('[cardmode final state]', description, JSON.stringify(await state()));
-  throw new Error(`Could not reach ${description} after ${limit} clicks on #nxt`);
+  throw new Error(`Could not reach ${description} after ${maxTotalClicks} total clicks on #nxt`);
 }
 
 async function textAnswer(page, label, value) {
