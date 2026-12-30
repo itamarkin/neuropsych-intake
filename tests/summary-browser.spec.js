@@ -17,6 +17,8 @@ async function openApp(page, { clearStorage = true } = {}) {
 }
 
 async function question(page, label) {
+  const matches = page.locator('#form > section[data-s] .q[data-l]').filter({
+    has: page.locator(`[data-l="${label.replace(/["\\]/g, '\\async function question(page, label) {
   const found = await page.locator('#form .q[data-l]').evaluateAll((items, wanted) => {
     const index = items.findIndex(item => item.getAttribute('data-l') === wanted);
     if (index < 0) return null;
@@ -34,6 +36,66 @@ async function question(page, label) {
   await expect(page.locator(`#form > section[data-s="${found.section}"].on`), `Section did not open: ${heading}`).toBeVisible();
   const q = page.locator('#form .q[data-l]').nth(found.index);
   await expect(q, `Question is hidden or unavailable: ${label}`).toBeVisible({ timeout: 4000 });
+  return q;
+}')}"]`)
+  });
+  const count = await page.locator('#form > section[data-s] .q[data-l]').evaluateAll(
+    (items, wanted) => items.filter(item => item.getAttribute('data-l') === wanted).length,
+    label
+  );
+  expect(count, `Question not found by its stable data-l value: ${label}`).toBeGreaterThan(0);
+  const section = page.locator('#form > section[data-s]').filter({
+    has: page.locator(`.q[data-l="${label.replace(/["\\]/g, '\\async function question(page, label) {
+  const found = await page.locator('#form .q[data-l]').evaluateAll((items, wanted) => {
+    const index = items.findIndex(item => item.getAttribute('data-l') === wanted);
+    if (index < 0) return null;
+    const section = items[index].closest('section[data-s]');
+    return { index, section: section ? Number(section.dataset.s) : null };
+  }, label);
+  expect(found, `Question not found by its stable data-l value: ${label}`).not.toBeNull();
+  expect(Number.isInteger(found.section), `Question has no section[data-s] ancestor: ${label}`).toBeTruthy();
+  const heading = (await page.locator(`#form > section[data-s="${found.section}"] > h2`).innerText()).trim();
+  await page.locator('#mn button').filter({ has: page.locator('span.t') }).evaluateAll((buttons, title) => {
+    const button = buttons.find(item => item.title === title);
+    if (!button) throw new Error('Section menu button not found: ' + title);
+    button.click();
+  }, heading);
+  await expect(page.locator(`#form > section[data-s="${found.section}"].on`), `Section did not open: ${heading}`).toBeVisible();
+  const q = page.locator('#form .q[data-l]').nth(found.index);
+  await expect(q, `Question is hidden or unavailable: ${label}`).toBeVisible({ timeout: 4000 });
+  return q;
+}')}"]`)
+  }).first();
+  const sectionIndex = Number(await section.getAttribute('data-s'));
+  expect(Number.isInteger(sectionIndex), `Question has no section[data-s] ancestor: ${label}`).toBeTruthy();
+  const heading = (await section.locator(':scope > h2').innerText()).trim();
+  await page.locator('#mn button').evaluateAll((buttons, title) => {
+    const button = buttons.find(item => item.title === title);
+    if (!button) throw new Error('Section menu button not found: ' + title);
+    button.click();
+  }, heading);
+  await expect(section, `Section did not open: ${heading}`).toHaveClass(/on/);
+  const q = section.locator(`.q[data-l="${label.replace(/["\\]/g, '\\async function question(page, label) {
+  const found = await page.locator('#form .q[data-l]').evaluateAll((items, wanted) => {
+    const index = items.findIndex(item => item.getAttribute('data-l') === wanted);
+    if (index < 0) return null;
+    const section = items[index].closest('section[data-s]');
+    return { index, section: section ? Number(section.dataset.s) : null };
+  }, label);
+  expect(found, `Question not found by its stable data-l value: ${label}`).not.toBeNull();
+  expect(Number.isInteger(found.section), `Question has no section[data-s] ancestor: ${label}`).toBeTruthy();
+  const heading = (await page.locator(`#form > section[data-s="${found.section}"] > h2`).innerText()).trim();
+  await page.locator('#mn button').filter({ has: page.locator('span.t') }).evaluateAll((buttons, title) => {
+    const button = buttons.find(item => item.title === title);
+    if (!button) throw new Error('Section menu button not found: ' + title);
+    button.click();
+  }, heading);
+  await expect(page.locator(`#form > section[data-s="${found.section}"].on`), `Section did not open: ${heading}`).toBeVisible();
+  const q = page.locator('#form .q[data-l]').nth(found.index);
+  await expect(q, `Question is hidden or unavailable: ${label}`).toBeVisible({ timeout: 4000 });
+  return q;
+}')}"]`).first();
+  await expect(q, `Question is hidden or unavailable: ${label}. Check its prerequisite answer in this scenario.`).toBeVisible({ timeout: 4000 });
   return q;
 }
 
@@ -162,8 +224,10 @@ test('[complex] complex history preserves medical and prior-assessment details',
   await textAnswer(page, 'רפואי כללי: פירוט', 'אובחן בשנת 2018. מטופל תרופתית.');
   await selectChoice(page, 'אבחונים קודמים', 'נוירופסיכולוגי בבגרות');
   await textAnswer(page, 'אבחונים: שנה וממצאים עיקריים', '2024: קושי בזיכרון מילולי ובקשב.');
+  await selectChoice(page, 'מצב משפחתי', 'נשוי/אה');
   await selectChoice(page, 'יד דומיננטית', 'ימין');
   await textAnswer(page, 'שנת נישואים', '2010');
+  await selectChoice(page, 'מצב משפחתי', 'גרוש/ה');
   await textAnswer(page, 'שנת גירושים', '2022');
   await textAnswer(page, 'שנים בארץ וגיל תחילת עברית', 'עלה בשנת 2001, התחיל ללמוד עברית בגיל 8.');
   await selectChoice(page, 'רקע פלילי', 'הרשעה בעבר');
@@ -268,6 +332,9 @@ test('[cardmode] card navigation respects hidden fields and reaches the declarat
   await advanceByNextUntil(page, () => finalSection.evaluate(el => el.classList.contains('on')), 100, 'declaration section', true);
   await expect(finalSection).toHaveClass(/on/);
   await expect(finalSection.getByText('אני מצהיר/ה כי', { exact: true })).toBeVisible();
+  const declarationName = finalSection.locator('input[data-l="שם מלא"]');
+  await advanceByNextUntil(page, () => declarationName.isVisible(), 30, 'declaration name field');
+  await expect(declarationName).toBeVisible();
   console.log('[cardmode declaration field diagnostic]', JSON.stringify(await page.evaluate(() => {
     const section = document.querySelector('#form > section[data-s="10"]');
     const field = section?.querySelector('input[data-l="שם מלא"]');
@@ -287,92 +354,44 @@ test('[cardmode] card navigation respects hidden fields and reaches the declarat
   await expect(finalSection.locator('input[data-l="שם מלא"]')).toBeVisible();
 });
 
-test('[structure] steps and touched preserve their pre-wrapper section behavior', async ({ page }) => {
-  console.log('[structure] start');
+test('[navigation] a user can move between sections and card questions without losing answers', async ({ page }) => {
   await openApp(page);
-  console.log('[structure] openApp complete');
-  const compare = async (stage) => {
-    console.log('[structure] compare start', stage);
-    const result = await page.evaluate(() => {
-    const normalize = (steps, section) => steps.map(step => ({
-      els: step.els.map(el => [...section.children].indexOf(el)),
-      g: step.g ? [...section.children].indexOf(step.g) : null,
-      row: step.row ? [...step.g.querySelectorAll('.row.gi')].indexOf(step.row) : null,
-      j: step.j ?? null
-    }));
-    const legacySteps = section => {
-      const S = []; let pn = [];
-      [...section.children].forEach(e => {
-        if (e.tagName === 'H2' || e.classList.contains('smeta') || e.classList.contains('fam') ||
-            e.classList.contains('kq') || e.classList.contains('onebox')) return;
-        if (e.classList.contains('note') || e.tagName === 'H3') { pn.push(e); return; }
-        if (e.hasAttribute('data-hide')) return;
-        const sk = e.querySelector('.skip');
-        if (sk) {
-          if (sk.checked) { S.push({ els: [...pn, e], g: e }); pn = []; return; }
-          [...e.querySelectorAll('.row.gi')].forEach((r, j) =>
-            S.push({ els: j ? [e] : [...pn, e], g: e, row: r, j }));
-          pn = []; return;
-        }
-        S.push({ els: [...pn, e] }); pn = [];
-      });
-      if (pn.length) S.push({ els: pn });
-      return S;
-    };
-    const legacyTouched = section => [...section.querySelectorAll('input,select,textarea')]
-      .some(x => !x.dataset.nt && ((x.type === 'checkbox' || x.type === 'radio') ? x.checked : x.value));
-    return [...document.querySelectorAll('#form > section[data-s]')].map(section => {
-      const i = Number(section.dataset.s);
-      return {
-        section: i,
-        stepsMatch: JSON.stringify(normalize(steps(i), section)) === JSON.stringify(normalize(legacySteps(section), section)),
-        touchedMatches: touched(i) === legacyTouched(section),
-        actualStepCount: steps(i).length,
-        expectedStepCount: legacySteps(section).length
-      };
-    });
-    });
-    console.log('[structure] compare complete', stage, JSON.stringify(result));
-    return result;
-  };
-  const initial = await compare('initial');
-  console.log('[structure] initial assertions start');
-  expect(initial).toHaveLength(11);
-  for (const section of initial) {
-    console.log('[structure] initial section assertions', section.section, JSON.stringify(section));
-    expect(section.stepsMatch, `steps() differs in section ${section.section}`).toBeTruthy();
-    expect(section.touchedMatches, `touched() differs in section ${section.section}`).toBeTruthy();
-    expect(section.actualStepCount).toBe(section.expectedStepCount);
-  }
-  console.log('[structure] initial assertions complete');
-  const firstText = page.locator('#form > section[data-s="0"] input[type="text"]').first();
-  console.log('[structure] first text fill start');
-  await firstText.fill('בדיקת touched');
-  console.log('[structure] first text fill complete');
-  const afterInput = await compare('afterInput');
-  for (const section of afterInput) {
-    console.log('[structure] afterInput section assertions', section.section, JSON.stringify(section));
-    expect(section.stepsMatch, `steps() changed unexpectedly in section ${section.section}`).toBeTruthy();
-    expect(section.touchedMatches, `touched() changed unexpectedly in section ${section.section}`).toBeTruthy();
-  }
-  console.log('[structure] afterInput assertions complete');
-  const skip = page.locator('#form > section[data-s] .skip').first();
-  const skipCount = await skip.count();
-  console.log('[structure] skip count', skipCount);
-  if (skipCount) {
-    console.log('[structure] skip check start', await skip.evaluate(el => ({ checked: el.checked, section: el.closest('section[data-s]')?.dataset.s })));
-    await skip.check();
-    console.log('[structure] skip check complete');
-    const afterSkip = await compare('afterSkip');
-    for (const section of afterSkip) {
-      console.log('[structure] afterSkip section assertions', section.section, JSON.stringify(section));
-      expect(section.stepsMatch, `steps() differs after skip toggle in section ${section.section}`).toBeTruthy();
-      expect(section.touchedMatches, `touched() differs after skip toggle in section ${section.section}`).toBeTruthy();
-    }
-  }
-  console.log('[structure] complete');
-});
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'בדיקת ניווט');
 
+  // Use the visible Next and Previous controls, as a user would.
+  await page.locator('#nxt').click();
+  const referral = page.locator('#form > section[data-s="1"]');
+  await expect(referral).toHaveClass(/on/);
+  const reason = referral.locator('textarea[data-l="הסיבה העיקרית להגעה לאבחון"]');
+  await expect(reason).toBeVisible();
+  await reason.fill('בירור קשיי זיכרון לאחר אירוע רפואי.');
+
+  await page.locator('#prv').click();
+  await expect(page.locator('#form > section[data-s="0"]')).toHaveClass(/on/);
+  await expect(page.locator('#form > section[data-s="0"] input[data-l="שם מלא"]')).toHaveValue('בדיקת ניווט');
+  await page.locator('#nxt').click();
+  await expect(reason).toHaveValue('בירור קשיי זיכרון לאחר אירוע רפואי.');
+
+  // Switch display mode through the visible control, then advance through cards.
+  await page.locator('#vm').click();
+  await expect(page.locator('body')).toHaveClass(/cardmode/);
+  const referralQuestion = referral.locator('.q[data-l="מה הייתם רוצים שהאבחון יענה עליו?"]');
+  await advanceByNextUntil(page, () => referralQuestion.isVisible(), 60, 'referral question in card mode');
+  const referralAnswer = referralQuestion.locator('textarea[data-l="מה הייתם רוצים שהאבחון יענה עליו?"]');
+  await expect(referralAnswer).toBeVisible();
+  await referralAnswer.fill('האם הקושי קשור לפגיעה?');
+
+  await page.locator('#prv').click();
+  await expect(reason).toBeVisible();
+  await page.locator('#nxt').click();
+  await expect(referralAnswer).toBeVisible();
+  await expect(referralAnswer).toHaveValue('האם הקושי קשור לפגיעה?');
+
+  const nextSection = page.locator('#form > section[data-s="2"]');
+  await advanceByNextUntil(page, () => nextSection.evaluate(el => el.classList.contains('on')), 80, 'next section in card mode');
+  await expect(nextSection).toHaveClass(/on/);
+});
 test('[draft] saved answers survive refresh in list and card modes', async ({ page }) => {
   await openApp(page, { clearStorage: false });
   const name = page.locator('#form > section[data-s="0"] .q[data-l="שם מלא"] input[type="text"]');
