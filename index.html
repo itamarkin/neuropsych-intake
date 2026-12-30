@@ -781,33 +781,134 @@ function summary(out){
  H('תיאור ראשוני לפי הדיווח');P(RS);const flags=reviewFlags();if(flags.length){H('נקודות להשלמה או לבירור');const ul=$('ul');flags.forEach(x=>ul.append($('li',{textContent:x})));box.append(ul)}
  H('טיוטת פסקאות לרקע בדוח');
  const NP=(label,parts)=>{const t=parts.filter(x=>x&&String(x).trim()).join(' ');if(!t)return;box.append($('p',{className:'narrative'},[$('strong',{textContent:label+': '}),document.createTextNode(t)]))};
+ const clean=a=>a.filter(x=>x!==undefined&&x!==null&&String(x).trim()).map(x=>String(x).trim());
+ const F=l=>V(l), C=l=>S(l), has=l=>!!F(l)||C(l).length>0;
+ const choiceText=l=>{const q=qf(l);if(!q||hid(q))return '';const e=q._e,ins=[...e.querySelectorAll('input[type=checkbox],input[type=radio]')],tx=[...e.querySelectorAll('input[type=text]')];return clean(q.o.map((o,j)=>{if(!ins[j]||!ins[j].checked)return '';const d=tx.find(x=>x._i===ins[j]);return AH.test(o)&&d&&d.value.trim()?d.value.trim():o})).join(', ')};
  const dateText=r=>r.cells&&r.cells[0]?r.cells[0]+' — ':'';
- const detailText=r=>[r.cells&&r.cells[1],r.cells&&r.cells[2],r.cells&&r.cells[3],r.cells&&r.cells[4],r.cells&&r.cells[5]].filter(Boolean).join('; ');
- const timeline=tdata().R.filter(r=>r.ty!='רפואי'&&r.ty!='תחילת הקשיים');
- const dev=Jn([Jn(S('היריון, לידה והתפתחות').filter(x=>!no(x))),V('פירוט')]);
- NP('התפתחות מוקדמת', [dev&&('לפי הדיווח, '+dev+'.')]);
- const edu=timeline.filter(r=>['בית ספר יסודי','תיכון','לימודים אחרי התיכון'].includes(r.ty)).map(r=>dateText(r)+detailText(r)).filter(Boolean);
- const acad=Jn([S('בגרות')[0]&&'בגרות '+S('בגרות')[0],V('ממוצע בגרות')&&'ממוצע בגרות '+V('ממוצע בגרות'),S('התאמות בבחינות או בלימודים').filter(x=>!no(x)).length&&'התאמות: '+Jn(S('התאמות בבחינות או בלימודים').filter(x=>!no(x))),S('באילו מסגרות היו ההתאמות?').length&&'במסגרות '+Jn(S('באילו מסגרות היו ההתאמות?')),S('פסיכומטרי').filter(x=>!no(x)).length&&Jn(S('פסיכומטרי')),V('ציון פסיכומטרי')&&'ציון פסיכומטרי '+V('ציון פסיכומטרי')]);
- NP('השכלה ולימודים', [edu.length?'במסלול הלימודי תוארו התחנות הבאות: '+edu.join('. ')+'.':'',acad&&acad+'.']);
- const service=timeline.filter(r=>r.ty=='שירות צבאי או לאומי').map(r=>dateText(r)+detailText(r));
- const jobs=timeline.filter(r=>r.ty=='עבודה').map(r=>dateText(r)+detailText(r));
- NP('שירות ותעסוקה', [service.length?'בשירות הצבאי או הלאומי: '+service.join('. ')+'.':'',jobs.length?'בתחום התעסוקתי: '+jobs.join('. ')+'.':'',st&&('מצב תעסוקתי נוכחי לפי הדיווח: '+st+'.')]);
- const medical=MC.map(m=>(m.y?m.y+': ':'')+m.a+' — '+m.t);
- const treatment=Jn([S('טיפול נפשי').filter(x=>!no(x)).length&&'טיפול נפשי: '+Jn(S('טיפול נפשי').filter(x=>!no(x))),Jn(S('סוג הטיפול')),V('טיפול: מתי ופירוט'),S('הפרעת אכילה (אנורקסיה, בולימיה, אכילה בולמוסית או כל הפרעת אכילה אחרת)').filter(x=>!no(x)).length&&'הפרעת אכילה: '+Jn(S('הפרעת אכילה (אנורקסיה, בולימיה, אכילה בולמוסית או כל הפרעת אכילה אחרת)').filter(x=>!no(x))),V('הפרעת אכילה: מאיזו שנה, ופירוט אם רוצים')]);
- const famHx=Jn([S('היסטוריה במשפחה (הורים, אחים, ילדים)').filter(x=>!no(x)).length&&Jn(S('היסטוריה במשפחה (הורים, אחים, ילדים)').filter(x=>!no(x))),V('משפחה: מי ומתי')]);
- NP('רקע רפואי ונפשי', [medical.length?'ברקע הרפואי דווחו: '+medical.join('; ')+'.':'',treatment&&treatment+'.',famHx&&'היסטוריה משפחתית: '+famHx+'.',V('אבחונים: שנה וממצאים עיקריים')&&'אבחונים קודמים: '+V('אבחונים: שנה וממצאים עיקריים')+'.']);
- const cog=ALL().filter(q=>q.k=='g').map(q=>{const rows=[...q._e.querySelectorAll('.row.gi')].map(r=>({n:r.dataset.n,v:r.querySelector('input[type=hidden]').value,w:r.querySelector('input[type=checkbox]').checked}));const hit=rows.filter(x=>['לעתים קרובות','כמעט תמיד'].includes(x.v)||x.w);return hit.length?q.l+': '+hit.map(x=>x.n+(x.v?' ('+x.v+')':'')+(x.w?' (החמיר)':'')).join(', '):''}).filter(Boolean);
- const own=V('במילים שלך: מה הקשיים שאתם מרגישים, ומה הכי מפריע?'),extra=V('קשיים נוספים שלא הופיעו');
- NP('קשיים נוכחיים לפי הדיווח', [own&&'בתיאור החופשי נכתב: '+own, cog.length?'בפריטים המובנים סומנו הקשיים הבאים: '+cog.join('; ')+'.':'',extra&&'קשיים נוספים: '+extra+'.']);
- const func=ALL().filter(q=>q.k=='g').flatMap(q=>[...q._e.querySelectorAll('.row.gi')].filter(r=>{const v=r.querySelector('input[type=hidden]').value,w=r.querySelector('input[type=checkbox]').checked;return ['עזרה חלקית','תלוי באחרים'].includes(v)||w}).map(r=>q.l+' — '+r.dataset.n+': '+r.querySelector('input[type=hidden]').value+(r.querySelector('input[type=checkbox]').checked?' (השתנה לעומת בעבר)':'')));
- const daily=Jn([V('סדר יום טיפוסי'),S('חיי חברה')[0]&&'חיי חברה: '+S('חיי חברה')[0],S('רישיון נהיגה')[0]&&'נהיגה: '+S('רישיון נהיגה')[0],V('שינויים בולטים בתפקוד היומיומי')&&'שינויים בתפקוד: '+V('שינויים בולטים בתפקוד היומיומי')]);
- NP('תפקוד יומיומי', [func.length?'דווח על צורך בעזרה או על שינוי בתחומים הבאים: '+func.join('; ')+'.':'',daily&&daily+'.']);
- const sleep=Jn([S('שעות שינה בלילה')[0]&&'משך שינה: '+S('שעות שינה בלילה')[0]+' שעות',S('איכות שינה')[0]&&'איכות שינה: '+S('איכות שינה')[0],S('עייפות ביום')[0]&&'עייפות ביום: '+S('עייפות ביום')[0],Jn(S('בעיות שינה').filter(x=>!no(x)))]);
- const pain=S('האם יש כאב מתמשך או חוזר?').includes('כן')?Jn([Jn(S('סוג הכאב')),V('פירוט ואיפה בגוף'),S('תדירות')[0],V('רמת כאב טיפוסית (0-10)')&&'עוצמה טיפוסית '+V('רמת כאב טיפוסית (0-10)'),Jn(S('הכאב משפיע על'))]):'';
- const substances=ALL().filter(q=>q.k=='s').map(q=>{const inputs=q._e.querySelectorAll('input');return inputs[0]&&inputs[0].value&&inputs[0].value!='מעולם לא'?[q.l,...[...inputs].map(x=>x.value).filter(Boolean)].join(': ') :''}).filter(Boolean);
- NP('שינה, כאב ושימוש בחומרים', [sleep&&sleep+'.',pain&&'כאב: '+pain+'.',substances.length?'שימוש בחומרים: '+substances.join('; ')+'.':'']);
- NP('מטרות האבחון', [qs_&&'השאלות שהנבדק/ת מבקש/ת לברר: '+qs_+'.',V('רצונות ושאיפות לעתיד')&&'רצונות ושאיפות: '+V('רצונות ושאיפות לעתיד')+'.']);
- H('מידע מפורט לעיון המאבחן');
+ const detailText=r=>clean((r.cells||[]).slice(1)).join('; ');
+ const life=tdata().R.filter(r=>!['רפואי','תחילת הקשיים','אירוע משפחתי'].includes(r.ty));
+ const person=clean([
+  F('מין')&&((F('מין')=='זכר'?'גבר':F('מין')=='נקבה'?'אישה':'נבדק/ת')),
+  ageOf()&&'בן/בת '+ageOf(),
+  F('מצב משפחתי')&&gmar(F('מצב משפחתי'),sx),
+  F('שנת נישואים')&&'נישא/ה בשנת '+F('שנת נישואים'),
+  F('שנת גירושים')&&'התגרש/ה בשנת '+F('שנת גירושים'),
+  F('מתגורר/ת עם')&&'מתגורר/ת עם '+F('מתגורר/ת עם'),
+  kidsText()&&'ילדים: '+kidsText(),
+  F('מספר אחים ואחיות (לא כולל אותך)')&&'מספר אחים ואחיות: '+F('מספר אחים ואחיות (לא כולל אותך)')+(F('במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)')?', מקום '+F('במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)')+' במשפחה':''),
+  F('תעסוקת האב')&&'עיסוק האב: '+F('תעסוקת האב'),
+  F('תעסוקת האם')&&'עיסוק האם: '+F('תעסוקת האם'),
+  C('שפת אם').length&&'שפת אם: '+choiceText('שפת אם'),
+  F('באיזו שפה למדת בבית הספר? (למשל עברית, רוסית, ערבית, אנגלית)')&&'שפת הלימוד בבית הספר: '+F('באיזו שפה למדת בבית הספר? (למשל עברית, רוסית, ערבית, אנגלית)'),
+  F('ארץ לידה')&&'נולד/ה ב'+F('ארץ לידה'),
+  F('תאריך עלייה (אם רלוונטי)')&&'עלה/תה לישראל בשנת '+F('תאריך עלייה (אם רלוונטי)'),
+  F('שנים בארץ וגיל תחילת עברית')&&F('שנים בארץ וגיל תחילת עברית'),
+  ...['דיבור','קריאה','כתיבה'].map(k=>F('שליטה בעברית: '+k)&&'שליטה בעברית ב'+k+': '+F('שליטה בעברית: '+k)),
+  C('ראייה, שמיעה ומוטוריקה').length&&'בתחומי הראייה, השמיעה והמוטוריקה: '+choiceText('ראייה, שמיעה ומוטוריקה'),
+  C('יד דומיננטית').length&&'יד דומיננטית: '+C('יד דומיננטית')[0]
+ ]);
+ NP('פרטים אישיים ורקע כללי',person.length?[person.join('; ')+'.']:[]);
+ const referral=clean([
+  F('הסיבה העיקרית להגעה לאבחון')&&'הפנייה לאבחון נעשתה על רקע '+F('הסיבה העיקרית להגעה לאבחון'),
+  F('מה הייתם רוצים שהאבחון יענה עליו?')&&'שאלת ההפניה היא '+F('מה הייתם רוצים שהאבחון יענה עליו?'),
+  C('גורם מפנה').length&&'הגורם המפנה: '+choiceText('גורם מפנה'),
+  F('שם עובד/ת השיקום')&&'עובד/ת השיקום: '+F('שם עובד/ת השיקום'),
+  F('טלפון עובד/ת השיקום')&&'טלפון עובד/ת השיקום: '+F('טלפון עובד/ת השיקום'),
+  C('הליך מתנהל (תביעה, ועדה, ערר)').length&&'הליך משפטי או מנהלי: '+C('הליך מתנהל (תביעה, ועדה, ערר)')[0],
+  C('מוכר/ת עם אחוזי נכות').length&&'הכרה בנכות: '+C('מוכר/ת עם אחוזי נכות')[0],
+  C('מוכר/ת עם אחוזי נכות').includes('כן')&&clean([F('כמה אחוזי נכות'),choiceText('אחוזי הנכות הוכרו על ידי'),F('על מה הוכרו (סוג הליקוי)')]).join(', '),
+  C('רקע פלילי').length&&'רקע פלילי: '+choiceText('רקע פלילי'),
+  F('פירוט (רקע פלילי)')&&F('פירוט (רקע פלילי)')
+ ]);
+ NP('סיבת הפנייה והפניה לאבחון',referral.length?[referral.join('; ')+'.']:[]);
+ const onset=clean([
+  C('מתי התחילו הקשיים שבגללם פנית לאבחון').length&&'מועד תחילת הקשיים: '+C('מתי התחילו הקשיים שבגללם פנית לאבחון')[0],
+  F('בערך מתי (שנה, אפשר בערך)')&&'בשנת '+F('בערך מתי (שנה, אפשר בערך)'),
+  C('הקשיים הופיעו בבת אחת או בהדרגה?').length&&'הופעתם הייתה '+C('הקשיים הופיעו בבת אחת או בהדרגה?')[0],
+  C('התפקוד לפני שהתחילו הקשיים').length&&'התפקוד שקדם להם תואר כ'+C('התפקוד לפני שהתחילו הקשיים')[0],
+  C('מה לדעתכם גרם לקשיים שבגללם פניתם לאבחון, או הקדים אותם?').length&&'הגורמים האפשריים שצוינו: '+choiceText('מה לדעתכם גרם לקשיים שבגללם פניתם לאבחון, או הקדים אותם?'),
+  C('מהלך הקשיים').length&&'מהלך הקשיים תואר כ'+C('מהלך הקשיים')[0],
+  F('אירוע או נסיבות סביב ההתחלה')&&F('אירוע או נסיבות סביב ההתחלה'),
+  C('ניסיונות קודמים לטפל בקשיים').length&&(C('ניסיונות קודמים לטפל בקשיים')[0]=='כן'?'נוסו בעבר דרכי טיפול'+(F('אם כן: מה נוסה')?': '+F('אם כן: מה נוסה'):''):'לא דווח על ניסיונות טיפול קודמים')
+ ]);
+ NP('התפתחות הקשיים והשינוי בתפקוד',onset.length?[onset.join('; ')+'.']:[]);
+ const dev=clean([choiceText('היריון, לידה והתפתחות'),F('פירוט')]);
+ NP('התפתחות מוקדמת',dev.length?[(dev[0]&&dev[0]!='אין אף אחד'?dev[0]+'.':'') ,dev[1]&&dev[1]+'.'].filter(Boolean):[]);
+ const edu=life.filter(r=>['בית ספר יסודי','תיכון','לימודים אחרי התיכון'].includes(r.ty)).map(r=>dateText(r)+r.ty+': '+detailText(r)).filter(x=>x.trim()&&x.split(': ').pop());
+ const acad=clean([
+  C('בגרות').length&&'תעודת בגרות: '+C('בגרות')[0],
+  F('ממוצע בגרות')&&'ממוצע בגרות: '+F('ממוצע בגרות'),
+  C('התאמות בבחינות או בלימודים').length&&'התאמות: '+choiceText('התאמות בבחינות או בלימודים'),
+  C('באילו מסגרות היו ההתאמות?').length&&'ההתאמות ניתנו ב'+choiceText('באילו מסגרות היו ההתאמות?'),
+  F('ציון פסיכומטרי')&&'ציון פסיכומטרי: '+F('ציון פסיכומטרי'),
+  C('פסיכומטרי').length&&'פסיכומטרי: '+choiceText('פסיכומטרי')
+ ]);
+ NP('רקע לימודי והשכלתי',[edu.length?'במהלך שנות הלימודים תוארו התחנות הבאות: '+edu.join('. ')+'.':'',acad.length?acad.join('; ')+'.':'']);
+ const service=life.filter(r=>r.ty=='שירות צבאי או לאומי').map(r=>dateText(r)+detailText(r)).filter(x=>x.trim());
+ const jobs=life.filter(r=>r.ty=='עבודה').map(r=>dateText(r)+detailText(r)).filter(x=>x.trim());
+ const events=life.filter(r=>['אירוע משמעותי','תקופה אחרת'].includes(r.ty)).map(r=>dateText(r)+r.ty+': '+detailText(r)).filter(x=>x.trim());
+ NP('שירות, תעסוקה ואירועים משמעותיים',[service.length?'במהלך השירות הצבאי או הלאומי: '+service.join('. ')+'.':'',jobs.length?'בתחום התעסוקתי: '+jobs.join('. ')+'.':'',C('מצב תעסוקתי כיום').length?'המצב התעסוקתי הנוכחי: '+C('מצב תעסוקתי כיום')[0]+(F('אם לא עובד/ת: ממתי ומדוע')?' ('+F('אם לא עובד/ת: ממתי ומדוע')+')')+'.':'',F('פרופיל צבאי')?'פרופיל צבאי: '+F('פרופיל צבאי')+'.':'',C('חשיפה').length?'דווחה '+choiceText('חשיפה')+'.':'',events.length?'אירועים ותקופות נוספות: '+events.join('. ')+'.':'']);
+ const medical=MC.map(m=>(m.y?'בשנת '+m.y+': ':'')+m.a+' — '+m.t);
+ const medDetails=clean(MEDY.map(l=>F(l+': פירוט')&&l+': '+F(l+': פירוט')));
+ const treatment=clean([
+  C('הפרעת אכילה (אנורקסיה, בולימיה, אכילה בולמוסית או כל הפרעת אכילה אחרת)').length&&'הפרעת אכילה: '+C('הפרעת אכילה (אנורקסיה, בולימיה, אכילה בולמוסית או כל הפרעת אכילה אחרת)')[0],
+  F('הפרעת אכילה: מאיזו שנה, ופירוט אם רוצים'),
+  C('טיפול נפשי').length&&'טיפול נפשי: '+C('טיפול נפשי')[0],
+  C('סוג הטיפול').length&&'סוגי הטיפול: '+choiceText('סוג הטיפול'),
+  F('טיפול: מתי ופירוט'),
+  C('היסטוריה במשפחה (הורים, אחים, ילדים)').length&&'היסטוריה רפואית או נפשית במשפחה: '+choiceText('היסטוריה במשפחה (הורים, אחים, ילדים)'),
+  F('משפחה: מי ומתי'),
+  C('אבחונים קודמים').length&&'אבחונים קודמים: '+choiceText('אבחונים קודמים'),
+  F('אבחונים: שנה וממצאים עיקריים')
+ ]);
+ const medq=qf('תרופות'),medRows=medq&&medq._e&&!hid(medq)?[...medq._e.querySelectorAll('.row')].map(r=>[...r.children].filter(c=>c.tagName!='BUTTON').map(c=>c.tagName=='DIV'?(c.querySelector('input')||{}).value:c.value).filter(Boolean).join(', ')).filter(Boolean):[];
+ const meds=clean([C('האם את/ה נוטל/ת תרופות באופן קבוע').length&&'תרופות קבועות: '+C('האם את/ה נוטל/ת תרופות באופן קבוע')[0],medRows.length&&'פרטי התרופות: '+medRows.join('; ')]);
+ NP('רקע רפואי, נפשי ומשפחתי',[medical.length?'ברקע הרפואי והנפשי דווחו '+medical.join('; ')+'.':'',medDetails.length?medDetails.join('; ')+'.':'',treatment.length?treatment.join('; ')+'.':'',meds.length?meds.join('; ')+'.':'']);
+ const cog=ALL().filter(q=>q.k=='g'&&q.s===S4).map(q=>{
+  const rows=[...q._e.querySelectorAll('.row.gi')].map(r=>({n:r.dataset.n,v:r.querySelector('input[type=hidden]').value,w:r.querySelector('input[type=checkbox]').checked}));
+  const chosen=rows.filter(x=>x.v||x.w).map(x=>x.n+(x.v?' ('+x.v+')':'')+(x.w?' (הוחמר לעומת העבר)':''));
+  const skipped=q._e.querySelector('.skip')&&q._e.querySelector('.skip').checked;
+  return skipped?'בתחום '+q.l+' סומן שאין קושי.':chosen.length?q.l+': '+chosen.join(', '):'';
+ }).filter(Boolean);
+ const own=F('במילים שלך: מה הקשיים שאתם מרגישים, ומה הכי מפריע?'),extra=F('קשיים נוספים שלא הופיעו');
+ const noticed=C('מי שם לב לקשיים').length&&'מי שהבחינו בקשיים: '+choiceText('מי שם לב לקשיים');
+ const coping=C('מה עוזר להתמודד?').length&&'דרכי ההתמודדות שצוינו: '+choiceText('מה עוזר להתמודד?');
+ NP('קשיים קוגניטיביים, רגשיים והתנהגותיים',[own&&'בתיאור החופשי של הקשיים נכתב: '+own+'.',cog.length?'בפריטים המובנים סומנו: '+cog.join('; ')+'.':'',extra&&'קשיים נוספים: '+extra+'.',noticed,coping].filter(Boolean).map(x=>x.endsWith('.')?x:x+'.'));
+ const func=ALL().filter(q=>q.k=='g'&&q.s!==S4).map(q=>{
+  const rows=[...q._e.querySelectorAll('.row.gi')].map(r=>({n:r.dataset.n,v:r.querySelector('input[type=hidden]').value,w:r.querySelector('input[type=checkbox]').checked,h:r.querySelector('input[type=text]')?.value||''}));
+  const filled=rows.filter(x=>x.v||x.w||x.h).map(x=>x.n+': '+[x.v,x.w?'השתנה לעומת בעבר':'',x.h].filter(Boolean).join(', '));
+  return filled.length?q.l+': '+filled.join('; '):'';
+ }).filter(Boolean);
+ const daily=clean([
+  F('סדר יום טיפוסי')&&'סדר יום טיפוסי: '+F('סדר יום טיפוסי'),
+  F('תחומי עניין ותחביבים')&&'תחומי עניין ותחביבים: '+F('תחומי עניין ותחביבים'),
+  C('רישיון נהיגה').length&&'רישיון נהיגה: '+C('רישיון נהיגה')[0],
+  C('אם יש בעיות בנהיגה').length&&'קשיים בנהיגה: '+choiceText('אם יש בעיות בנהיגה'),
+  C('חיי חברה').length&&'חיי חברה: '+C('חיי חברה')[0],
+  F('שינויים בולטים בתפקוד היומיומי')&&'שינויים בתפקוד היומיומי: '+F('שינויים בולטים בתפקוד היומיומי')
+ ]);
+ NP('תפקוד יומיומי ועצמאות',[func.length?'בתפקוד היומיומי תוארו התחומים הבאים: '+func.join('. ')+'.':'',daily.length?daily.join('; ')+'.':'']);
+ const sleep=clean([
+  C('שעות שינה בלילה').length&&'משך השינה: '+C('שעות שינה בלילה')[0]+' שעות בלילה',
+  F('שעת הליכה לישון ושעת קימה')&&'שעות השינה: '+F('שעת הליכה לישון ושעת קימה'),
+  C('איכות שינה').length&&'איכות השינה: '+C('איכות שינה')[0],
+  C('עייפות ביום').length&&'עייפות במהלך היום: '+C('עייפות ביום')[0],
+  C('בעיות שינה').length&&'תופעות שינה: '+choiceText('בעיות שינה')
+ ]);
+ const pain=clean([
+  C('האם יש כאב מתמשך או חוזר?').length&&'כאב מתמשך או חוזר: '+C('האם יש כאב מתמשך או חוזר?')[0],
+  C('סוג הכאב').length&&'סוג הכאב: '+choiceText('סוג הכאב'),
+  F('פירוט ואיפה בגוף'),
+  C('תדירות').length&&'תדירות: '+C('תדירות')[0],
+  F('רמת כאב טיפוסית (0-10)')&&'עוצמה טיפוסית: '+F('רמת כאב טיפוסית (0-10)')+'/10',
+  F('רמת כאב בימים הקשים (0-10)')&&'עוצמה בימים קשים: '+F('רמת כאב בימים הקשים (0-10)')+'/10',
+  C('הכאב משפיע על').length&&'השפעה: '+choiceText('הכאב משפיע על'),
+  C('טיפול בכאב').length&&'טיפול בכאב: '+choiceText('טיפול בכאב')
+ ]);
+ const substances=ALL().filter(q=>q.k=='s').map(q=>{const a=[...q._e.querySelectorAll('input')],status=a[0]?.value;if(!status)return '';return q.l+': '+clean([status,status!='מעולם לא'&&a[1]?.value,status!='מעולם לא'&&a[2]?.value]).join(', ')}).filter(Boolean);
+ NP('שינה, כאב ושימוש בחומרים',[sleep.length?sleep.join('; ')+'.':'',pain.length?pain.join('; ')+'.':'',substances.length?'שימוש בחומרים: '+substances.join('; ')+'.':'']);
+ NP('מטרות האבחון והערות נוספות',[qs_&&'מטרת האבחון: '+qs_+'.',F('רצונות ושאיפות לעתיד')&&'רצונות ושאיפות לעתיד: '+F('רצונות ושאיפות לעתיד')+'.',F('יש משהו חשוב שלא שאלנו?')&&'הערות נוספות: '+F('יש משהו חשוב שלא שאלנו?')+'.']);
+H('מידע מפורט לעיון המאבחן');
  H('רקע ושפה');
  const sib=V('מספר אחים ואחיות (לא כולל אותך)'),bo=V('במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)');
  KV([['שפת אם',Jn(S('שפת אם'))],['שליטה בעברית',Jn(['דיבור','קריאה','כתיבה'].map(k=>{const v=S('שליטה בעברית: '+k)[0];return v&&k+' '+v}))],['ארץ לידה ועלייה',Jn([V('ארץ לידה'),V('תאריך עלייה (אם רלוונטי)')&&'עלייה: '+V('תאריך עלייה (אם רלוונטי)')])],['שפת לימוד בבית הספר',V('באיזו שפה למדת בבית הספר? (למשל עברית, רוסית, ערבית, אנגלית)')],
