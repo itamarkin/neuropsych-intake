@@ -162,7 +162,22 @@ test('[complex] complex history preserves medical and prior-assessment details',
   await textAnswer(page, 'רפואי כללי: פירוט', 'אובחן בשנת 2018. מטופל תרופתית.');
   await selectChoice(page, 'אבחונים קודמים', 'נוירופסיכולוגי בבגרות');
   await textAnswer(page, 'אבחונים: שנה וממצאים עיקריים', '2024: קושי בזיכרון מילולי ובקשב.');
+  await selectChoice(page, 'יד דומיננטית', 'ימין');
+  await textAnswer(page, 'שנת נישואים', '2010');
+  await textAnswer(page, 'שנת גירושים', '2022');
+  await textAnswer(page, 'שנים בארץ וגיל תחילת עברית', 'עלה בשנת 2001, התחיל ללמוד עברית בגיל 8.');
+  await selectChoice(page, 'רקע פלילי', 'הרשעה בעבר');
+  await textAnswer(page, 'פירוט (רקע פלילי)', 'הרשעה משנת 2015.');
+  await textAnswer(page, 'תחומי עניין ותחביבים', 'נגינה, הליכה וגינון.');
   const summary = await makeSummary(page);
+  const headings = await summary.locator(':scope > h3').allTextContents();
+  const reportSections = ['פסקת פתיחה', 'רקע אישי, התפתחותי ומשפחתי', 'אירוע הפגיעה ומהלכה עד היום', 'אבחונים קודמים', 'תלונות', 'סדר יום, מצב כיום ושאיפות'];
+  for (const heading of reportSections) expect(headings).toContain(heading);
+  expect(headings.indexOf(reportSections[0])).toBeLessThan(headings.indexOf(reportSections[1]));
+  expect(headings.indexOf(reportSections[1])).toBeLessThan(headings.indexOf(reportSections[2]));
+  expect(headings.indexOf(reportSections[2])).toBeLessThan(headings.indexOf(reportSections[3]));
+  expect(headings.indexOf(reportSections[3])).toBeLessThan(headings.indexOf(reportSections[4]));
+  expect(headings.indexOf(reportSections[4])).toBeLessThan(headings.indexOf(reportSections[5]));
   await expect(summary).toContainText('נבדק סימולציה ב');
   await expect(summary).toContainText('יתר לחץ דם');
   await expect(summary).toContainText('2018');
@@ -320,6 +335,7 @@ test('[structure] steps and touched preserve their pre-wrapper section behavior'
         actualStepCount: steps(i).length,
         expectedStepCount: legacySteps(section).length
       };
+    });
     });
     console.log('[structure] compare complete', stage, JSON.stringify(result));
     return result;
