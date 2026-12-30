@@ -116,7 +116,7 @@ body.cardmode .row.gi.cr .pg.cg{display:flex;flex-direction:column;gap:8px}body.
 body.cardmode .row.gi.cr .pg.cg .pill::after{content:attr(aria-label)}body.cardmode .row.gi.cr .wlb{display:flex;width:100%;box-sizing:border-box;align-items:center;gap:10px;margin-top:6px;padding:12px 14px;border:1.5px dashed var(--line);border-radius:10px}body.cardmode .row.gi.cr .wl{display:inline}
 body.cardmode .q.acc.cs .acch{pointer-events:none}body.cardmode .q.cs .sk{display:block;margin:4px 0 8px;padding:10px 12px;border:1.5px dashed var(--line);border-radius:10px}
 .docv table.wide{min-width:540px}.docv .sumb{overflow-x:auto}.docv .sumb,#out .sumb{border:1.5px solid #9fb3c8;border-radius:6px;padding:4px 12px 10px;background:#f7fafc}.docv h1.parta{font-size:1.05rem;border-bottom:2px solid var(--acc);padding-bottom:4px;margin-top:14px}.docv .pbk{border-top:3px double #9fb3c8;margin:22px 0 10px}
-.docv table.kv th,#out table.kv th{width:28%;background:#eef3f8;text-align:right;font-weight:700}.docv .sumb h3{margin:14px 0 6px;color:var(--acc)}.docv p.warn{color:#9a3412}
+.docv table.kv th,#out table.kv th{width:28%;background:#eef3f8;text-align:right;font-weight:700}.docv .sumb h3{margin:14px 0 6px;color:var(--acc)}.sumb p.narrative{margin:7px 0 11px;line-height:1.65;text-align:justify;break-inside:avoid}.sumb p.narrative strong{font-weight:700}.docv p.warn{color:#9a3412}
 .kr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:4px 0}.kr input{width:4.2em;text-align:center;margin:0}.kr span{color:var(--mut);font-size:.92rem}
 .more{background:none;border:0;padding:0;margin:4px 0 8px}.more summary{cursor:pointer;color:var(--acc);text-decoration:underline;padding:6px 0;font-weight:400}.more .bar{margin-top:6px}
 .danger{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:28px 0 8px;padding:12px 14px;border-top:1px solid var(--line);color:var(--mut);font-size:.9rem}.danger button{margin:0;color:#9a3412;border-color:#e2b8a3;background:#fff}
@@ -807,6 +807,7 @@ function summary(out){
  const substances=ALL().filter(q=>q.k=='s').map(q=>{const inputs=q._e.querySelectorAll('input');return inputs[0]&&inputs[0].value&&inputs[0].value!='מעולם לא'?[q.l,...[...inputs].map(x=>x.value).filter(Boolean)].join(': ') :''}).filter(Boolean);
  NP('שינה, כאב ושימוש בחומרים', [sleep&&sleep+'.',pain&&'כאב: '+pain+'.',substances.length?'שימוש בחומרים: '+substances.join('; ')+'.':'']);
  NP('מטרות האבחון', [qs_&&'השאלות שהנבדק/ת מבקש/ת לברר: '+qs_+'.',V('רצונות ושאיפות לעתיד')&&'רצונות ושאיפות: '+V('רצונות ושאיפות לעתיד')+'.']);
+ H('מידע מפורט לעיון המאבחן');
  H('רקע ושפה');
  const sib=V('מספר אחים ואחיות (לא כולל אותך)'),bo=V('במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)');
  KV([['שפת אם',Jn(S('שפת אם'))],['שליטה בעברית',Jn(['דיבור','קריאה','כתיבה'].map(k=>{const v=S('שליטה בעברית: '+k)[0];return v&&k+' '+v}))],['ארץ לידה ועלייה',Jn([V('ארץ לידה'),V('תאריך עלייה (אם רלוונטי)')&&'עלייה: '+V('תאריך עלייה (אם רלוונטי)')])],['שפת לימוד בבית הספר',V('באיזו שפה למדת בבית הספר? (למשל עברית, רוסית, ערבית, אנגלית)')],
