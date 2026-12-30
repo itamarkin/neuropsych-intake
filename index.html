@@ -833,8 +833,7 @@ function summary(out){
   F('אירוע או נסיבות סביב ההתחלה')&&F('אירוע או נסיבות סביב ההתחלה'),
   C('ניסיונות קודמים לטפל בקשיים').length&&(C('ניסיונות קודמים לטפל בקשיים')[0]=='כן'?'נוסו בעבר דרכי טיפול'+(F('אם כן: מה נוסה')?': '+F('אם כן: מה נוסה'):''):'לא דווח על ניסיונות טיפול קודמים')
  ]);
- H('3. אירוע הפגיעה ומהלכה עד היום');
- NP('התפתחות הקשיים והשינוי בתפקוד',onset.length?[onset.join('; ')+'.']:[]);
+
  const dev=clean([choiceText('היריון, לידה והתפתחות'),F('פירוט')]);
  NP('התפתחות מוקדמת',dev.length?[(dev[0]&&dev[0]!='אין אף אחד'?dev[0]+'.':'') ,dev[1]&&dev[1]+'.'].filter(Boolean):[]);
  const edu=life.filter(r=>['בית ספר יסודי','תיכון','לימודים אחרי התיכון'].includes(r.ty)).map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
@@ -851,6 +850,8 @@ function summary(out){
  const jobs=life.filter(r=>r.ty=='עבודה').map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
  const events=life.filter(r=>['אירוע משמעותי','תקופה אחרת'].includes(r.ty)).map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
  NP('שירות, תעסוקה ואירועים משמעותיים',[service.length?'במהלך השירות הצבאי או הלאומי: '+service.join('. ')+'.':'',jobs.length?'בתחום התעסוקתי: '+jobs.join('. ')+'.':'',C('מצב תעסוקתי כיום').length?'המצב התעסוקתי הנוכחי: '+C('מצב תעסוקתי כיום')[0]+(F('אם לא עובד/ת: ממתי ומדוע')?' ('+F('אם לא עובד/ת: ממתי ומדוע')+')')+'.':'',F('פרופיל צבאי')?'פרופיל צבאי: '+F('פרופיל צבאי')+'.':'',C('חשיפה').length?'דווחה '+choiceText('חשיפה')+'.':'',events.length?'אירועים ותקופות נוספות: '+events.join('. ')+'.':'']);
+ H('3. אירוע הפגיעה ומהלכה עד היום');
+ NP('התפתחות הקשיים והשינוי בתפקוד',onset.length?[onset.join('; ')+'.']:[]);
  const medical=MC.map(m=>(m.y?'בשנת '+m.y+': ':'')+m.a+' — '+m.t);
  const medDetails=clean(MEDY.map(l=>F(l+': פירוט')&&l+': '+F(l+': פירוט')));
  const familyHistory=clean([
