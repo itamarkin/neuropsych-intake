@@ -11,7 +11,9 @@ import { chromium } from 'playwright';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const results = [];
+const selectedCheck = process.env.DIAG_CHECK;
 function record(name, fn) {
+  if (selectedCheck && !name.startsWith(selectedCheck + '.')) return;
   try {
     const detail = fn();
     results.push({ name, ok: true, detail: detail || 'OK' });
@@ -89,7 +91,7 @@ record('9. SWC parser', () => {
   return 'SWC parsed script';
 });
 
-const browserResult = await (async () => {
+if (!selectedCheck || selectedCheck === '10') {\nconst browserResult = await (async () => {
   let browser;
   try {
     browser = await chromium.launch({ headless: true });
@@ -114,5 +116,5 @@ for (const result of results) {
 }
 try { unlinkSync(filename); } catch {}
 const failed = results.filter((result) => !result.ok);
-console.log(`\\nDiagnostic summary: ${results.length - failed.length}/${results.length} passed`);
+console.log(`\\nDiagnostic ${selectedCheck || 'all'} summary: ${results.length - failed.length}/${results.length} passed`);
 if (failed.length) process.exit(1);
