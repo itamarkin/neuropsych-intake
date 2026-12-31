@@ -767,6 +767,7 @@ test('[quality capture] household information is retained and its narrative plac
     answerIncludedInNarrative: inNarrative,
     answerIncludedInDetailedSection: inDetailedSection
   });
+  expect(inNarrative, 'Household information should appear in the narrative summary, not only in the detailed section').toBe(true);
 });
 
 test('[quality capture] contradictory negative family-history choice and free-text detail are surfaced for review', async ({ page }, testInfo) => {
@@ -791,4 +792,5 @@ test('[quality capture] contradictory negative family-history choice and free-te
     sourceFamilyDetail: familyDetail,
     contradictoryStatementsPresent: contradictionPresent
   });
+  expect(contradictionPresent, 'Contradictory family-history inputs should be flagged or resolved, not presented as consistent').toBe(false);
 });
