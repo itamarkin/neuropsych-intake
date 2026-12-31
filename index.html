@@ -409,7 +409,7 @@ const LANES={s:'לימודים',m:'שירות',w:'עבודה',o:'תקופות א
 const yok=v=>/^\d{4}$/.test(v)&&+v>=1900&&+v<=NOWY+1,J=(...a)=>a.filter(v=>v&&String(v).trim()).join(', ');
 const GQ=[['sv','שירתת בצבא או בשירות לאומי?',['כן, צבאי','כן, לאומי או אזרחי','לא']],['st','למדת אחרי התיכון?',['כן','לומד/ת היום','לא']],['wk','עבדת?',['עובד/ת היום','עבדתי בעבר','לא עבדתי']]];
 function parsedBirthDate(){
- const value=val(qf('תאריך לידה')),match=value.match(/^(\\d{2})\\.(\\d{2})\\.(\\d{4})$/);
+ const value=val(qf('תאריך לידה')),match=value.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
  if(!match)return null;
  const day=+match[1],month=+match[2],year=+match[3],date=new Date(year,month-1,day);
  if(date.getFullYear()!==year||date.getMonth()!==month-1||date.getDate()!==day)return null;
