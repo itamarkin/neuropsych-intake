@@ -107,6 +107,22 @@ async function selectChoice(page, label, choice) {
   );
   expect(selected, `Choice was not marked selected: ${label} → ${choice}`).toBeTruthy();
 }
+async function locateSummaryValue(summary, value) {
+  return summary.evaluate((root, needle) => {
+    const headings = [...root.querySelectorAll(':scope > h3')];
+    for (const heading of headings) {
+      let text = '';
+      let node = heading.nextElementSibling;
+      while (node && node.tagName !== 'H3') {
+        text += '\\n' + (node.innerText || node.textContent || '');
+        node = node.nextElementSibling;
+      }
+      if (text.includes(needle)) return { found: true, section: heading.innerText.trim() };
+    }
+    return { found: root.innerText.includes(needle), section: null };
+  }, value);
+}
+
 async function makeSummary(page) {
   const lastSection = page.locator('#form > section[data-s="10"]');
   const lastHeading = (await lastSection.locator(':scope > h2').innerText()).trim();
@@ -220,6 +236,11 @@ test('[complex] complex history preserves medical and prior-assessment details',
   await expect(summary).toContainText('2018');
   await expect(summary).toContainText('2024');
   await expect(summary).toContainText('זיכרון מילולי');
+  const hobbyLocation = await locateSummaryValue(summary, 'נגינה, הליכה וגינון');
+  expect(hobbyLocation, 'Hobby value was not found anywhere in the generated summary.').toEqual({
+    found: true,
+    section: 'סדר יום, מצב כיום ושאיפות'
+  });
   await expect(summary).not.toContainText('הציפייה מהאבחון:');
   await expect(summary).not.toContainText('בתפקוד היומיומי תוארו:');
 });
