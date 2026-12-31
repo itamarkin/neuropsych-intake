@@ -973,7 +973,23 @@ function summary(out){
 
  H('רקע אישי, התפתחותי ומשפחתי');
  const NPG=(label,parts)=>{
-  const t=clean(parts).map(x=>String(x).trim().replace(/[.!?…]+$/,'')).filter(Boolean).join('; ');
+  const naturalFact=value=>{
+   let x=String(value||'').trim().replace(/[.!?…]+$/,'');
+   let m=x.match(/^מספר אחים ואחיות: (.+?)(?:, מקום (.+?) בסדר הלידה)?$/);
+   if(m)return 'יש לו '+m[1]+' אחים ואחיות'+(m[2]?', והוא '+m[2]+' בסדר הלידה':'');
+   m=x.match(/^עיסוק האב: (.+)$/);if(m)return 'אביו '+m[1];
+   m=x.match(/^עיסוק האם: (.+)$/);if(m)return 'אמו '+m[1];
+   m=x.match(/^שנת נישואים: (.+)$/);if(m)return 'נישא בשנת '+m[1];
+   m=x.match(/^שנת גירושים: (.+)$/);if(m)return 'התגרש בשנת '+m[1];
+   m=x.match(/^יד דומיננטית: (.+)$/);if(m)return 'ידו הדומיננטית היא '+m[1];
+   m=x.match(/^שפת אם: (.+)$/);if(m)return 'שפת האם היא '+m[1];
+   m=x.match(/^שפת הלימוד בבית הספר: (.+)$/);if(m)return 'למד בבית הספר ב'+m[1];
+   m=x.match(/^משך השהות בארץ וגיל תחילת לימוד העברית: (.+)$/);if(m)return 'משך שהותו בארץ וגיל תחילת לימוד העברית: '+m[1];
+   m=x.match(/^שליטה בעברית ב(דיבור|קריאה|כתיבה): (.+)$/);if(m)return 'שליטתו בעברית ב'+m[1]+' היא '+m[2];
+   m=x.match(/^תעודת בגרות: (.+)$/);if(m)return 'תעודת בגרות: '+m[1];
+   return x;
+  };
+  const t=clean(parts).map(naturalFact).filter(Boolean).join('; ');
   if(!t)return;
   const p=$('p',{className:'narrative'});
   if(label)p.append($('strong',{textContent:label+': '}));
