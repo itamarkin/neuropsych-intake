@@ -191,10 +191,10 @@ async function selectGridRating(page, questionLabel, itemLabel, rating, worsened
   const q = await question(page, questionLabel);
   const row = q.locator('.row.gi').filter({ has: page.getByText(itemLabel, { exact: true }) });
   await expect(row, `Grid item not found: ${questionLabel} → ${itemLabel}`).toHaveCount(1);
-  const accordion = q.locator('.acc').filter({ has: row });
-  await expect(accordion, `Grid accordion not found: ${questionLabel} → ${itemLabel}`).toHaveCount(1);
+  const accordion = q;
+  await expect(accordion, `Grid question is not an accordion: ${questionLabel}`).toHaveClass(/acc/);
   if (!(await accordion.evaluate(el => el.classList.contains('open')))) {
-    await accordion.locator('.acch').click();
+    await accordion.locator(':scope > .acch').click();
   }
   await expect(row, `Grid row is not visible after opening its accordion: ${itemLabel}`).toBeVisible();
   const ratingButton = row.locator(`.pill[data-v="${rating}"]`);
@@ -206,41 +206,108 @@ async function selectGridRating(page, questionLabel, itemLabel, rating, worsened
 }
 
 async function selectMedicationUse(row, value) {
-  const button = row.locator(`button.pill[data-v="${value}"]`);
-  await expect(button, `Medication-use option is not visible: ${value}`).toBeVisible();
+  const button = row.locator('button.pill[data-v="' + value + '"]');
+  await expect(button, 'Medication-use option is not visible: ' + value).toBeVisible();
   await button.evaluate(el => {
     const original = el.onclick;
-    const trace = { handlerPresent: typeof original === 'function', handlerCalls: 0, clickEvents: 0, inputEvents: 0, beforeValue: el.closest('.row')?.querySelector('.pg input[type="hidden"]')?.value ?? null };
+    const rect = el.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const describe = node => node ? {
+      tag: node.tagName,
+      id: node.id || '',
+      className: typeof node.className === 'string' ? node.className : '',
+      text: (node.innerText || node.textContent || '').trim().slice(0, 100),
+      isTargetButton: node === el,
+      containsButton: node.contains?.(el) || false
+    } : null;
+    const trace = {
+      handlerPresent: typeof original === 'function',
+      handlerCalls: 0,
+      events: [],
+      beforeValue: el.closest('.row')?.querySelector('.pg input[type="hidden"]')?.value ?? null,
+      buttonRect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+      pointerEvents: getComputedStyle(el).pointerEvents,
+      disabled: el.disabled,
+      connectedBefore: el.isConnected,
+      hitTest: describe(document.elementFromPoint(x, y)),
+      hitStack: document.elementsFromPoint(x, y).slice(0, 6).map(describe),
+      nodeRemoved: false
+    };
+    const eventTypes = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'];
+    for (const type of eventTypes) {
+      document.addEventListener(type, event => {
+        trace.events.push({
+          scope: 'document-capture',
+          type,
+          target: describe(event.target),
+          currentTarget: 'document',
+          trusted: event.isTrusted,
+          x: event.clientX,
+          y: event.clientY
+        });
+      }, true);
+      el.addEventListener(type, event => {
+        trace.events.push({
+          scope: 'button-capture',
+          type,
+          target: describe(event.target),
+          trusted: event.isTrusted,
+          x: event.clientX,
+          y: event.clientY
+        });
+      }, true);
+    }
     if (original) {
       el.onclick = function (...args) {
         trace.handlerCalls++;
         return original.apply(this, args);
       };
     }
-    el.addEventListener('click', () => { trace.clickEvents++; });
     const group = el.closest('.pg');
     group?.addEventListener('input', () => {
-      trace.inputEvents++;
+      trace.inputEvents = (trace.inputEvents || 0) + 1;
       trace.valueAtInput = group.querySelector('input[type="hidden"]')?.value ?? null;
     });
-    el.__testTrace = trace;
+    const observer = new MutationObserver(() => {
+      if (!el.isConnected) trace.nodeRemoved = true;
+    });
+    observer.observe(document.querySelector('#form'), { childList: true, subtree: true });
+    trace.observer = observer;
+    window.__medicationClickTrace = trace;
+    window.__medicationButtonNode = el;
   });
   await button.click();
-  const trace = await button.evaluate(el => {
-    const group = el.closest('.pg');
-    const hidden = group?.querySelector('input[type="hidden"]');
-    return {
-      ...el.__testTrace,
-      finalValue: hidden?.value ?? null,
-      selectedClass: el.classList.contains('on'),
-      allOptions: [...(group?.querySelectorAll('.pill') || [])].map(item => ({ value: item.dataset.v, selected: item.classList.contains('on') }))
-    };
+  const trace = await page.evaluate(() => {
+    const t = window.__medicationClickTrace || {};
+    const original = window.__medicationButtonNode;
+    const current = [...document.querySelectorAll('#form button.pill[data-v]')]
+      .find(el => el.dataset.v === JSON.stringify(value) && el.closest('.row') === original?.closest('.row'));
+    const group = current?.closest('.pg') || original?.closest('.pg');
+    t.originalConnectedAfter = !!original?.isConnected;
+    t.currentNodeIsOriginal = !!current && current === original;
+    t.currentButton = current ? {
+      outerHTML: current.outerHTML,
+      className: current.className,
+      onclickPresent: typeof current.onclick === 'function'
+    } : null;
+    t.finalValue = group?.querySelector('input[type="hidden"]')?.value ?? null;
+    t.selectedClass = !!current?.classList.contains('on');
+    t.allOptions = [...(group?.querySelectorAll('.pill') || [])].map(item => ({
+      value: item.dataset.v,
+      selected: item.classList.contains('on')
+    }));
+    t.inputEvents = t.inputEvents || 0;
+    t.observer?.disconnect();
+    delete t.observer;
+    return t;
   });
-  expect(trace.handlerPresent, `Medication pill has no onclick handler: ${JSON.stringify(trace)}`).toBe(true);
-  expect(trace.clickEvents, `Playwright click did not reach medication pill: ${JSON.stringify(trace)}`).toBe(1);
-  expect(trace.handlerCalls, `Medication pill handler was not called: ${JSON.stringify(trace)}`).toBe(1);
-  expect(trace.finalValue, `Medication value was not retained after click: ${JSON.stringify(trace)}`).toBe(value);
-  expect(trace.selectedClass, `Medication pill was not marked selected: ${JSON.stringify(trace)}`).toBe(true);
+  expect(trace.handlerPresent, 'Medication pill has no onclick handler: ' + JSON.stringify(trace)).toBe(true);
+  expect(trace.events.some(event => event.type === 'pointerdown'), 'No pointerdown reached the document: ' + JSON.stringify(trace)).toBe(true);
+  expect(trace.events.some(event => event.type === 'click'), 'No click reached the document: ' + JSON.stringify(trace)).toBe(true);
+  expect(trace.handlerCalls, 'Medication pill handler was not called: ' + JSON.stringify(trace)).toBe(1);
+  expect(trace.finalValue, 'Medication value was not retained after click: ' + JSON.stringify(trace)).toBe(value);
+  expect(trace.selectedClass, 'Medication pill was not marked selected: ' + JSON.stringify(trace)).toBe(true);
 }
 
 async function makeSummary(page) {
