@@ -972,17 +972,21 @@ function summary(out){
  H('פסקת פתיחה');NP('',opening);
 
  H('רקע אישי, התפתחותי ומשפחתי');
- NP('רקע משפחתי',siblings);
- if(personalDetails.length)NP('פרטים אישיים נוספים',personalDetails);
- if(languageDetails.length)NP('רקע לשוני',languageDetails);
- if(criminalDetails.length)NP('מידע נוסף שנמסר',criminalDetails);
- NP('התפתחות מוקדמת',devParts);
- if(familyHistory.length)NP('רקע רפואי ונפשי במשפחה',familyHistory);
- if(edu.length)NP('השכלה ולימודים',edu);
- if(acad.length)NP('נתוני השכלה והישגים',acad);
- if(service.length)NP('שירות צבאי או לאומי',service);
- if(jobs.length)NP('רקע תעסוקתי',jobs);
- if(otherEvents.length)NP('אירועים ותקופות משמעותיים נוספים',otherEvents);
+ const NPG=(label,parts)=>{
+  const t=clean(parts).map(x=>String(x).trim().replace(/[.!?…]+$/,'')).filter(Boolean).join('; ');
+  if(!t)return;
+  const p=$('p',{className:'narrative'});
+  if(label)p.append($('strong',{textContent:label+': '}));
+  p.append(document.createTextNode(t+'.'));box.append(p)
+ };
+ // שדות משלימים מוצגים יחד באותה פסקה, ולא כשורת פסקה נפרדת לכל קבוצת שדות.
+ NPG('רקע משפחתי ואישי',[...siblings,...personalDetails]);
+ if(languageDetails.length)NPG('רקע לשוני',languageDetails);
+ if(criminalDetails.length)NPG('מידע נוסף שנמסר',criminalDetails);
+ if(devParts.length)NPG('התפתחות מוקדמת',devParts);
+ if(familyHistory.length)NPG('רקע רפואי ונפשי במשפחה',familyHistory);
+ NPG('השכלה, שירות ותעסוקה',[...edu,...acad,...service,...jobs]);
+ if(otherEvents.length)NPG('אירועים ותקופות משמעותיים נוספים',otherEvents);
  if(notesAt(4).length)NP('הערה נוספת במסלול החיים',notesAt(4));
  if(PRE.length)NP('קשיים שתוארו במסלול החיים לפני מועד תחילת הקשיים הנוכחיים',PRE);
  if(medicalBefore.length)NP('מצבים רפואיים שצוינו לפני מועד תחילת הקשיים',medicalBefore.map(m=>m.a+' — '+m.t+(m.y?' ('+m.y+')':'')));
