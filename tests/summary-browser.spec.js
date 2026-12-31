@@ -905,3 +905,74 @@ test('[quality capture] invalid birth date is not used to calculate age', async 
     ageWasNotCalculated: !/בן\s+\d+|בת\s+\d+/.test(text)
   });
 });
+
+
+test('[quality capture] medication as-needed details remain available when there is no regular medication use', async ({ page }, testInfo) => {
+  await openApp(page);
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק תרופה לפי צורך');
+  await selectChoice(page, 'האם את/ה נוטל/ת תרופות באופן קבוע?', 'לא');
+  const medication = await question(page, 'תרופות');
+  const row = medication.locator('.row').first();
+  const fields = row.locator('input[type="text"]');
+  await fields.nth(0).fill('משכך כאבים');
+  await fields.nth(1).fill('500 מ״ג');
+  await fields.nth(2).fill('כאבי ראש');
+  await fields.nth(3).fill('2024');
+  await row.locator('.pill[data-v="לפי צורך"]').click();
+  const summary = await makeSummary(page);
+  await expect(summary).toContainText('נמסר שאין נטילה קבועה של תרופות');
+  await expect(summary).toContainText('משכך כאבים');
+  await expect(summary).toContainText('לפי צורך');
+  const text = await summary.innerText();
+  expect(text).not.toContain('יש לברר את הסתירה');
+  await captureSummaryQualityCase(page, summary, testInfo, 'medication-as-needed-without-regular-use', [], {
+    regularUseAnswer: 'לא',
+    medicationName: 'משכך כאבים',
+    use: 'לפי צורך',
+    detailsPreserved: text.includes('משכך כאבים') && text.includes('לפי צורך')
+  });
+});
+
+test('[quality capture] regular medication details conflict with a negative regular-use answer', async ({ page }, testInfo) => {
+  await openApp(page);
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק סתירת תרופות');
+  await selectChoice(page, 'האם את/ה נוטל/ת תרופות באופן קבוע?', 'לא');
+  const medication = await question(page, 'תרופות');
+  const row = medication.locator('.row').first();
+  const fields = row.locator('input[type="text"]');
+  await fields.nth(0).fill('תרופה קבועה');
+  await fields.nth(1).fill('10 מ״ג');
+  await fields.nth(2).fill('יתר לחץ דם');
+  await fields.nth(3).fill('2020');
+  await row.locator('.pill[data-v="קבוע"]').click();
+  const summary = await makeSummary(page);
+  await expect(summary).toContainText('תרופה קבועה');
+  await expect(summary).toContainText('יש לברר את הסתירה');
+  await captureSummaryQualityCase(page, summary, testInfo, 'medication-regular-use-conflict', [], {
+    regularUseAnswer: 'לא',
+    medicationUse: 'קבוע',
+    conflictFlagPresent: (await summary.innerText()).includes('יש לברר את הסתירה')
+  });
+});
+
+test('[quality capture] none plus a positive medical option is flagged without dropping the positive information', async ({ page }, testInfo) => {
+  await openApp(page);
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק בחירות רפואיות סותרות');
+  const q = await question(page, 'נוירולוגי');
+  await q.evaluate(root => {
+    const none = [...root.querySelectorAll('label.o')].find(label => label.innerText.trim() === 'אין אף אחד');
+    const positive = [...root.querySelectorAll('label.o')].find(label => label.innerText.trim() === 'חבלת ראש או אובדן הכרה');
+    none.querySelector('input').checked = true;
+    positive.querySelector('input').checked = true;
+  });
+  const summary = await makeSummary(page);
+  await expect(summary).toContainText('חבלת ראש או אובדן הכרה');
+  await expect(summary).toContainText('יש לברר את הסתירה');
+  await captureSummaryQualityCase(page, summary, testInfo, 'medical-none-positive-conflict', [], {
+    selectedOptions: ['אין אף אחד', 'חבלת ראש או אובדן הכרה'],
+    positiveInformationPreserved: (await summary.innerText()).includes('חבלת ראש או אובדן הכרה')
+  });
+});
