@@ -867,7 +867,11 @@ test('[quality capture] no-pain answer and pain details are flagged without a ne
   await textAnswer(page, 'שם מלא', 'נבדק סתירת כאב');
   await selectChoice(page, 'האם יש כאב מתמשך או חוזר?', 'לא');
   const detail = 'כאבי ראש באזור המצח והרקות.';
-  await textAnswer(page, 'פירוט ואיפה בגוף', detail);
+  // Simulate a previously saved detail that became hidden after the answer changed to "לא".
+  await page.locator('#form .q[data-l="פירוט ואיפה בגוף"]').evaluate((q, value) => {
+    const field = q.querySelector('textarea, input[type="text"]');
+    field.value = value;
+  }, detail);
   const summary = await makeSummary(page);
   const text = await summary.innerText();
   expect(text).not.toContain('נמסר שאין כאב מתמשך או חוזר');
