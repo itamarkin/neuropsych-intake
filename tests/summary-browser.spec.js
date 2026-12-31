@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readFile, stat } from 'node:fs/promises';
 
 const BASE = 'http://127.0.0.1:4173/index.html';
 const errors = new WeakMap();
@@ -598,4 +599,58 @@ test('[treatment history] treatment details without a status remain in the detai
   const summary = await makeSummary(page);
   await expect(summary).toContainText('טיפול נפשי בעבר');
   await expect(summary).toContainText('סומן טיפול נפשי, אך לא צוין מתי או פירוט. כדאי להשלים אם המידע זמין.');
+});
+
+
+test('[document] detailed answers and tables survive preview, Word export and print flow', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__printCalls = 0;
+    window.print = () => { window.__printCalls += 1; };
+  });
+  await openApp(page);
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק מסמך בדיקה');
+  await selectChoice(page, 'רפואי כללי', 'יתר לחץ דם');
+  await textAnswer(page, 'רפואי כללי: פירוט', 'אובחן בשנת 2018 ומטופל תרופתית.');
+  await selectChoice(page, 'האם את/ה נוטל/ת תרופות באופן קבוע?', 'כן');
+
+  const medication = await question(page, 'תרופות');
+  const row = medication.locator('.row').first();
+  const medicationFields = row.locator('input[type="text"]');
+  await medicationFields.nth(0).fill('תרופת בדיקה');
+  await medicationFields.nth(1).fill('10 מ״ג');
+  await medicationFields.nth(2).fill('יתר לחץ דם');
+  await medicationFields.nth(3).fill('2018');
+  await row.locator('.pill[data-v="קבוע"]').click();
+
+  const summary = await makeSummary(page);
+  await expect(summary).toContainText('נבדק מסמך בדיקה');
+  await expect(summary).toContainText('יתר לחץ דם');
+  await expect(summary).toContainText('2018');
+
+  const document = page.locator('#docv');
+  await expect(document).toContainText('חלק א: תשובות השאלון');
+  await expect(document).toContainText('חלק ב: תקציר למאבחן');
+  await expect(document).toContainText('תרופת בדיקה');
+  await expect(document).toContainText('10 מ״ג');
+  await expect(document.locator('table').first()).toBeVisible();
+  expect(await document.locator('table').count()).toBeGreaterThanOrEqual(2);
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#vw1').click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\.doc$/);
+  const filePath = await download.path();
+  expect((await stat(filePath)).size).toBeGreaterThan(100);
+  const exportedHtml = await readFile(filePath, 'utf8');
+  expect(exportedHtml).toContain('נבדק מסמך בדיקה');
+  expect(exportedHtml).toContain('תרופת בדיקה');
+  expect(exportedHtml).toContain('חלק ב: תקציר למאבחן');
+
+  await page.locator('#vw').click();
+  await expect(page.locator('#pvw')).toBeVisible();
+  await page.locator('#vw2').click();
+  await expect(page.locator('#dlg')).toBeVisible();
+  await page.locator('#go').click();
+  await expect.poll(() => page.evaluate(() => window.__printCalls)).toBe(1);
 });
