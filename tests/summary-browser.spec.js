@@ -55,7 +55,7 @@ async function advanceByNextUntil(page, isDone, limit = 100, description = 'targ
   });
   let sectionClicks = 0;
   let totalClicks = 0;
-  const maxTotalClicks = 100;
+  const maxTotalClicks = 500;
   while (totalClicks < maxTotalClicks) {
     if (await isDone()) return totalClicks;
     const before = await state();
