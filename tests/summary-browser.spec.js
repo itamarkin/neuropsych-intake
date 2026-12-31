@@ -177,7 +177,7 @@ async function captureSummaryQualityCase(page, summary, testInfo, scenario, find
   });
   const record = { scenario, inputs, output, findings, checks };
   const json = JSON.stringify(record, null, 2);
-  console.log('[SUMMARY_QUALITY_CAPTURE] ' + JSON.stringify(record));
+  console.log('[SUMMARY_QUALITY_CAPTURE] ' + JSON.stringify({ scenario, findings, checks, outputText: output.text }));
   await testInfo.attach('summary-quality-' + scenario.replace(/[^a-z0-9-]/gi, '-') + '.json', {
     body: Buffer.from(json, 'utf8'),
     contentType: 'application/json'
@@ -778,21 +778,26 @@ test('[quality capture] contradictory negative family-history choice and free-te
   const familyDetail = 'סבתא מצד האם אובחנה עם דמנציה בשנות השמונים לחייה.';
   await textAnswer(page, 'משפחה: מי ומתי', familyDetail);
   const summary = await makeSummary(page);
-  await expect(summary).toContainText('לא דווח על היסטוריה רפואית או נפשית במשפחה');
+  await expect(summary).not.toContainText('לא דווח על היסטוריה רפואית או נפשית במשפחה');
   await expect(summary).toContainText('סבתא מצד האם');
+  await expect(summary).toContainText('נקודות להשלמה או לבירור');
+  await expect(summary).toContainText('יש לברר את הסתירה');
   const text = await summary.innerText();
   const contradictionPresent =
     text.includes('לא דווח על היסטוריה רפואית או נפשית במשפחה') &&
     text.includes('סבתא מצד האם');
+  const conflictFlagPresent = text.includes('יש לברר את הסתירה');
   const findings = contradictionPresent
     ? ['CONTRADICTORY_FAMILY_HISTORY: מוצגת שלילה לצד פירוט חיובי של היסטוריה משפחתית. נדרשת הבהרה.']
     : [];
   await captureSummaryQualityCase(page, summary, testInfo, 'family-history-conflict', findings, {
     selectedNegativeChoice: 'אין אף אחד',
     sourceFamilyDetail: familyDetail,
-    contradictoryStatementsPresent: contradictionPresent
+    contradictoryStatementsPresent: contradictionPresent,
+    conflictFlagPresent
   });
-  expect(contradictionPresent, 'Contradictory family-history inputs should be flagged or resolved, not presented as consistent').toBe(false);
+  expect(contradictionPresent, 'A negative family-history statement must not remain beside positive detail').toBe(false);
+  expect(conflictFlagPresent, 'The conflicting answers must be included in review flags').toBe(true);
 });
 
 
