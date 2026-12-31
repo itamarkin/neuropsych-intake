@@ -89,9 +89,15 @@ test('the added personal and routine details are routed to their matching report
   // the raw question label to appear inside the section-building code.
   assert.match(summary, /F\('שנת נישואים'\)\s*&&\s*'שנת נישואים: '\s*\+\s*F\('שנת נישואים'\)/);
   assert.match(summary, /F\('שנת גירושים'\)\s*&&\s*'שנת גירושים: '\s*\+\s*F\('שנת גירושים'\)/);
-  for (const label of ['יד דומיננטית','שנים בארץ וגיל תחילת עברית','רקע פלילי','פירוט (רקע פלילי)']) {
-    assert.ok(background.includes(label), 'Missing background detail: ' + label);
-  }
+  // These values are assembled in helper arrays before the section is emitted.
+  // Verify both the field-to-value mapping and the array's route into section 2.
+  assert.match(summary, /C\('יד דומיננטית'\)\.length&&'יד דומיננטית: '\+choiceText\('יד דומיננטית'\)/);
+  assert.match(summary, /F\('שנים בארץ וגיל תחילת עברית'\)&&'משך השהות בארץ וגיל תחילת לימוד העברית: '\+F\('שנים בארץ וגיל תחילת עברית'\)/);
+  assert.match(summary, /C\('רקע פלילי'\)\.length&&'רקע פלילי: '\+choiceText\('רקע פלילי'\)/);
+  assert.match(summary, /F\('פירוט \(רקע פלילי\)'\)/);
+  assert.ok(background.includes("if(personalDetails.length)NP('פרטים אישיים נוספים',personalDetails)"), 'Personal details are not routed into the background section.');
+  assert.ok(background.includes("if(languageDetails.length)NP('רקע לשוני',languageDetails)"), 'Language details are not routed into the background section.');
+  assert.ok(background.includes("if(criminalDetails.length)NP('מידע נוסף שנמסר',criminalDetails)"), 'Criminal-history details are not routed into the background section.');
   assert.ok(current.includes('תחומי עניין ותחביבים'), 'Hobbies must be in the current routine section.');
 });
 
