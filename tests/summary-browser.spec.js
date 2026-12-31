@@ -94,18 +94,21 @@ async function textAnswer(page, label, value) {
 
 async function selectChoice(page, label, choice) {
   const q = await question(page, label);
-  const clicked = await q.locator('.pill').evaluateAll((items, wanted) => {
-    const option = items.find(item => item.dataset.v === wanted);
-    if (!option) return false;
+  const selection = await q.evaluate((root, wanted) => {
+    const pill = [...root.querySelectorAll('.pill[data-v]')].find(item => item.dataset.v === wanted);
+    if (pill) {
+      pill.click();
+      return { kind: 'pill', selected: pill.classList.contains('on') };
+    }
+    const option = [...root.querySelectorAll('label.o')].find(item => item.innerText.trim() === wanted);
+    if (!option) return null;
+    const input = option.querySelector('input[type="radio"], input[type="checkbox"]');
+    if (!input) return null;
     option.click();
-    return true;
+    return { kind: 'input', selected: input.checked, inputType: input.type };
   }, choice);
-  expect(clicked, `Choice not found: ${label} → ${choice}`).toBeTruthy();
-  await expect.poll(() => q.locator('input[type="hidden"]').first().inputValue()).toContain(choice);
-  const selected = await q.locator('.pill').evaluateAll((items, wanted) =>
-    items.some(item => item.dataset.v === wanted && item.classList.contains('on')), choice
-  );
-  expect(selected, `Choice was not marked selected: ${label} → ${choice}`).toBeTruthy();
+  expect(selection, `Choice not found in the rendered question: ${label} → ${choice}`).not.toBeNull();
+  expect(selection.selected, `Choice was not selected: ${label} → ${choice}`).toBeTruthy();
 }
 async function locateSummaryValue(summary, value) {
   return summary.evaluate((root, needle) => {
@@ -553,4 +556,33 @@ test('[high-completion dummy] proxy report preserves medical, developmental, tim
   for (const value of ['נבדקת דמה מלאה','השאלון מולא על ידי בן משפחה או אדם קרוב','בת זוג','רוסית','אוקראינה','סבתא מצד האם','תאונת דרכים','2021','2022','תיכון מקיף','שירות לאומי','מכללת תל אביב','מרכז קהילתי','כאבי ראש','יקיצות מרובות','גינון, מוזיקה ומפגשים עם חברות']) await expect(summary,'Missing expected content: '+value).toContainText(value);
   await expect(summary).not.toContainText('המידע מבוסס על דיווח עצמי');
   await expect(summary).toContainText('אינו מוצג כדיווח ישיר של הנבדק/ת');
+});
+
+test('[treatment history] past and current treatment are routed to their correct report sections and detailed table', async ({ page }) => {
+  await openApp(page);
+  await selectChoice(page, 'טיפול נפשי', 'בעבר');
+  await selectChoice(page, 'סוג הטיפול', 'פסיכולוג או פסיכותרפיה');
+  await textAnswer(page, 'טיפול: מתי ופירוט', 'טיפול פסיכולוגי שהתקיים בשנת 2018.');
+  await selectChoice(page, 'הפרעת אכילה (אנורקסיה, בולימיה, אכילה בולמוסית או כל הפרעת אכילה אחרת)', 'כיום');
+  await textAnswer(page, 'הפרעת אכילה: מאיזו שנה, ופירוט אם רוצים', 'החל בשנת 2024.');
+  const summary = await makeSummary(page);
+  await expect(summary).toContainText('טיפול נפשי בעבר');
+  await expect(summary).toContainText('הפרעת אכילה כיום');
+  const past = await locateSummaryValue(summary, 'טיפול נפשי בעבר');
+  const current = await locateSummaryValue(summary, 'הפרעת אכילה כיום');
+  expect(past.section).toBe('רקע אישי, התפתחותי ומשפחתי');
+  expect(current.section).toBe('אירוע הפגיעה ומהלכה עד היום');
+  await expect(summary).toContainText('פסיכולוג או פסיכותרפיה');
+  await expect(summary).toContainText('טיפול פסיכולוגי שהתקיים בשנת 2018.');
+  await expect(summary).toContainText('החל בשנת 2024.');
+});
+
+test('[treatment history] treatment details without a status remain in the detailed table and are flagged for review', async ({ page }) => {
+  await openApp(page);
+  await selectChoice(page, 'סוג הטיפול', 'פסיכיאטר');
+  await textAnswer(page, 'טיפול: מתי ופירוט', 'נמסר על פגישה עם פסיכיאטר, אך לא ברור מתי.');
+  const summary = await makeSummary(page);
+  await expect(summary).toContainText('לא צוין');
+  await expect(summary).toContainText('נמסר סוג טיפול נפשי או פירוט, אך לא צוין אם הטיפול היה בעבר או מתקיים כיום.');
+  await expect(summary).toContainText('נמסר על פגישה עם פסיכיאטר, אך לא ברור מתי.');
 });
