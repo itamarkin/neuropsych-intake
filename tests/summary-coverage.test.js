@@ -98,7 +98,15 @@ test('the added personal and routine details are routed to their matching report
   assert.ok(background.includes("if(personalDetails.length)NP('פרטים אישיים נוספים',personalDetails)"), 'Personal details are not routed into the background section.');
   assert.ok(background.includes("if(languageDetails.length)NP('רקע לשוני',languageDetails)"), 'Language details are not routed into the background section.');
   assert.ok(background.includes("if(criminalDetails.length)NP('מידע נוסף שנמסר',criminalDetails)"), 'Criminal-history details are not routed into the background section.');
-  assert.ok(current.includes('תחומי עניין ותחביבים'), 'Hobbies must be in the current routine section.');
+  const routineStart = summary.indexOf('const routine=clean([');
+  const routineEnd = summary.indexOf(']);', routineStart);
+  assert.ok(routineStart >= 0 && routineEnd > routineStart, 'The routine collector is missing.');
+  const routineCollector = summary.slice(routineStart, routineEnd);
+  assert.match(routineCollector, /F\('תחומי עניין ותחביבים'\)/, 'Hobbies are not read from the questionnaire field.');
+  assert.match(current, /if\(routine\.length\)NP\('סדר יום, עיסוקים ונהיגה',routine\)/, 'The routine collector is not emitted in section 6.');
+  assert.match(routineCollector, /F\('סדר יום טיפוסי'\)/, 'Typical daily routine is not collected.');
+  assert.match(routineCollector, /C\('רישיון נהיגה'\)/, 'Driving status is not collected.');
+
 });
 
 test('unknown medical answers are preserved rather than treated as negative answers', () => {
@@ -118,4 +126,11 @@ test('informant identity is made explicit for proxy and joint completion', () =>
   assert.match(summary, /השאלון מולא על ידי בן משפחה או אדם קרוב/);
   assert.match(summary, /השאלון מולא במשותף/);
   assert.ok(summary.includes('אינו מוצג כדיווח ישיר של הנבדק/ת'));
+});
+
+test('conditional fields have explicit prerequisites in the product rules', () => {
+  assert.match(source, /WH\(\['שנת נישואים'\],'מצב משפחתי',\['נשוי\/אה','גרוש\/ה','אלמן\/ה','פרוד\/ה'\]\)/);
+  assert.match(source, /WH\(\['שנת גירושים'\],'מצב משפחתי',\['גרוש\/ה'\]\)/);
+  assert.match(source, /const ml=selOf\(qf\('שפת אם'\)\),nh=ml\.length>0&&!ml\.includes\('עברית'\)/);
+  assert.match(source, /'שנים בארץ וגיל תחילת עברית','שליטה בעברית: דיבור','שליטה בעברית: קריאה','שליטה בעברית: כתיבה'/);
 });
