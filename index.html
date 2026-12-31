@@ -761,7 +761,9 @@ function summary(out){
   G_=(m,w,n)=>sx=='זכר'?m:sx=='נקבה'?w:n,
   yr4_=v=>{const m=String(v||'').match(/\d{4}/);return m?+m[0]:0},
   andJ=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' ו'+a[a.length-1];
- const clean=a=>a.filter(x=>x!==undefined&&x!==null&&String(x).trim()).map(x=>String(x).trim()),
+ // Numeric zero here is an internal sentinel from expressions such as [].length && text.
+ // User-entered numeric answers are read as strings and therefore retain a legitimate "0".
+ const clean=a=>a.filter(x=>x!==undefined&&x!==null&&typeof x!=='boolean'&&x!==0&&String(x).trim()).map(x=>String(x).trim()),
   endSentence=v=>{const t=String(v||'').trim();return t?(/[.!?…]$/.test(t)?t:t+'.'):''},
   joined=a=>clean(a).map(endSentence).join(' ');
  const NP=(label,parts)=>{const t=joined(parts);if(!t)return;const p=$('p',{className:'narrative'});if(label)p.append($('strong',{textContent:label+': '}));p.append(document.createTextNode(t));box.append(p)};
@@ -998,7 +1000,7 @@ function summary(out){
   nm,
   F('ארץ לידה')&&G_('יליד','ילידת','יליד/ת')+' '+F('ארץ לידה'),
   F('תאריך לידה')&&'תאריך לידה '+F('תאריך לידה'),
-  ag&&G_('בן '+ag,'בת '+ag,'בן/בת '+ag),
+  ag!==''&&G_('בן '+ag,'בת '+ag,'בן/בת '+ag),
   C('מצב משפחתי').length&&'מצב משפחתי '+gmar(C('מצב משפחתי')[0],sx),
   F('כתובת נוכחית')&&'מקום מגורים: '+F('כתובת נוכחית')
  ]);
@@ -1049,6 +1051,11 @@ function summary(out){
    familySentences.push(G_('יש לו','יש לה','יש לנבדק/ת')+' '+childText);
   }
  }
+ const household=F('מתגורר/ת עם');
+ if(household){
+  const alreadyPhrased=/^(מתגורר|מתגוררת|גר|גרה)(?:\s|$)/.test(household);
+  familySentences.push(alreadyPhrased?household:G_('מתגורר עם','מתגוררת עם','מתגורר/ת עם')+' '+household);
+ }
  if(fatherWork&&motherWork)familySentences.push('עיסוק האב הוא '+fatherWork+', ועיסוק האם הוא '+motherWork);
  else if(fatherWork)familySentences.push('עיסוק האב הוא '+fatherWork);
  else if(motherWork)familySentences.push('עיסוק האם הוא '+motherWork);
@@ -1056,6 +1063,8 @@ function summary(out){
  if(divorceYear)familySentences.push(G_('התגרש','התגרשה','הנבדק/ת התגרש/ה')+' בשנת '+divorceYear);
  if(dominantHand)familySentences.push(G_('ידו הדומיננטית','ידה הדומיננטית','היד הדומיננטית')+' היא '+dominantHand);
  NPG('רקע משפחתי ואישי',familySentences);
+ const sensoryDetails=choiceText('ראייה, שמיעה ומוטוריקה');
+ if(sensoryDetails&&sensoryDetails!=='אין אף אחד')NPG('רקע חושי ומוטורי',['ראייה, שמיעה ומוטוריקה: '+sensoryDetails]);
  const languageSentences=[];
  if(motherTongue)languageSentences.push('שפת האם היא '+motherTongue);
  if(schoolLanguage)languageSentences.push('שפת הלימוד בבית הספר הייתה '+schoolLanguage);
