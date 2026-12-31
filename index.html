@@ -310,7 +310,8 @@ function vis(){const a=ALL();a.forEach(q=>{if(!q.when||!q._e)return;const d=a.fi
  {const q=qf('במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)');if(q&&q._e)q._e.toggleAttribute('data-hide',!(parseInt(val(qf('מספר אחים ואחיות (לא כולל אותך)')))>0))}
  const ml=selOf(qf('שפת אם')),nh=ml.length>0&&!ml.includes('עברית');['שנים בארץ וגיל תחילת עברית','שליטה בעברית: דיבור','שליטה בעברית: קריאה','שליטה בעברית: כתיבה'].forEach(l=>{const q=qf(l);if(q&&q._e)q._e.toggleAttribute('data-hide',!nh)});
  const sv=tcards().some(o=>o.ty=='שירות צבאי או לאומי'&&tfull(o)&&o.kd!='לא שירתתי');['פרופיל צבאי','חשיפה'].forEach(l=>{const q=qf(l);if(q&&q._e)q._e.toggleAttribute('data-hide',!sv)})}
-const qf=l=>ALL().find(q=>q.l==l),val=q=>{if(hid(q))return '';const i=q&&q._e&&q._e.querySelector('input,textarea');return i?i.value.trim():''};
+const qf=l=>ALL().find(q=>q.l==l),val=q=>{if(hid(q))return '';const i=q&&q._e&&q._e.querySelector('input,textarea');return i?i.value.trim():''},rawVal=l=>{const q=qf(l),i=q&&q._e&&q._e.querySelector('input,textarea');return i?i.value.trim():''};
+const rawSelections=l=>{const q=qf(l);if(!q||(q.k!='c'&&q.k!='m'))return[];const ins=[...q._e.querySelectorAll('input[type=checkbox],input[type=radio]')];return q.o.filter((o,j)=>ins[j]&&ins[j].checked)};
 const $=(t,a,k)=>{const e=document.createElement(t);Object.assign(e,a||{});(k||[]).forEach(x=>e.append(x));return e};
 let uid=0;const AH=/(^|\s)אחר$/,NONE=['אין אף אחד','ללא טיפול'];
 function pill(o,l,cp){const w=$('div',{className:'pg'+(cp?' cg':'')}),h=$('input',{type:'hidden'});h.dataset.l=l;w.append(h);if(l)w.append($('span',{className:'pl',textContent:l+':'}));
@@ -561,28 +562,34 @@ function arm(b,msg,fn){const t=b.textContent;let on=0,tm,t0=0;b.onclick=()=>{if(
 function start(i){document.body.classList.remove('cv');show(i)}
 function buildCover(){const r=document.getElementById('rm');r.innerHTML='';D.forEach((d,i)=>{{const cd=$('div',{},[$('b',{textContent:(i+1)+(KEY[i]?'★':'')+' '+SHORT[i]}),$('small',{textContent:BR[SHORT[i]]||''})]);cd.style.borderRight='4px solid '+ACC[i];r.append(cd)}});document.getElementById('cnt').textContent=D.length}
 function acc(){form.querySelectorAll('.q.acc').forEach(w=>{const sk=w.querySelector('.skip').checked,n=[...w.querySelectorAll('.row.gi')].filter(r=>r.querySelector('input[type=hidden]').value||r.querySelector('input[type=checkbox]').checked).length,ex=w.querySelector('textarea'),dn=sk||n>0||(ex&&ex.value.trim());w.classList.toggle('done',!!dn);w.querySelector('.cnt').textContent=sk?'✓ ללא קושי':(dn?'✓ '+(n?n+' סומנו':'נכתב'):'')})}
-function reviewFlags(){const a=[],S=l=>sels(l),V=l=>val(qf(l)),R=l=>{const q=qf(l),e=q&&q._e,i=e&&e.querySelector('input,textarea');return i?i.value.trim():''},has=l=>!!String(V(l)||'').trim(),timeline=tcards().filter(tfull);
- const familyOptions=S('היסטוריה במשפחה (הורים, אחים, ילדים)'),familyDetail=R('משפחה: מי ומתי');
- if(familyOptions.includes('אין אף אחד')&&(familyOptions.length>1||familyDetail))a.push('סומנה האפשרות ״אין אף אחד״ בהיסטוריה המשפחתית, אך נמסר גם מידע על היסטוריה משפחתית. יש לברר את הסתירה.');
+function reviewFlags(){const a=[],S=l=>sels(l),RS=l=>rawSelections(l),V=l=>val(qf(l)),R=l=>rawVal(l),has=l=>!!String(V(l)||'').trim(),timeline=tcards().filter(tfull);
+ const familyOptions=RS('היסטוריה במשפחה (הורים, אחים, ילדים)'),familyDetail=R('משפחה: מי ומתי');
+ if(familyOptions.includes('אין אף אחד')&&familyDetail)a.push('סומנה האפשרות ״אין אף אחד״ בהיסטוריה המשפחתית, אך נמסר גם מידע על היסטוריה משפחתית. יש לברר את הסתירה.');
  else if(!familyOptions.length&&familyDetail)a.push('נמסר פירוט על ההיסטוריה המשפחתית, אך לא סומנה קטגוריה. כדאי לברר את סוג המידע.');
+ const noChoiceGroups=ALL().filter(q=>q.k==='m'&&q.o.includes('אין אף אחד'));
+ noChoiceGroups.forEach(q=>{
+  const selected=RS(q.l),hasNone=selected.includes('אין אף אחד'),hasPositive=selected.some(x=>x!=='אין אף אחד'&&x!=='לא יודע/ת');
+  if(hasNone&&hasPositive)a.push('בשאלה ״'+q.l+'״ סומנה האפשרות ״אין אף אחד״ לצד אפשרות נוספת. יש לברר את הסתירה.');
+  if(selected.includes('לא יודע/ת')&&hasPositive)a.push('בשאלה ״'+q.l+'״ סומנה תשובת ״לא יודע/ת״ לצד מידע נוסף. כדאי לברר את מקור המידע.');
+ });
  const medicalDetailRoutes=[['נוירולוגי','נוירולוגי: פירוט'],['נוירו-התפתחותי','נוירו-התפתחותי: פירוט'],['רפואי כללי','רפואי כללי: פירוט'],['נפשי','נפשי: פירוט']];
  medicalDetailRoutes.forEach(([label,detailLabel])=>{
-  const options=S(label),detail=R(detailLabel);
+  const options=RS(label),detail=R(detailLabel);
   if(options.includes('אין אף אחד')&&detail)a.push('סומנה האפשרות ״אין אף אחד״ בתחום '+label+', אך נמסר גם פירוט. יש לברר את הסתירה.');
   else if(!options.length&&detail)a.push('נמסר פירוט בתחום '+label+', אך לא סומנה קטגוריה. כדאי לברר את סוג המידע.');
  });
- const developmentOptions=S('היריון, לידה והתפתחות'),developmentDetail=R('פירוט');
+ const developmentOptions=RS('היריון, לידה והתפתחות'),developmentDetail=R('פירוט');
  if(developmentOptions.includes('אין אף אחד')&&developmentDetail)a.push('סומנה האפשרות ״אין אף אחד״ בהיריון, בלידה ובהתפתחות, אך נמסר גם פירוט. יש לברר את הסתירה.');
  else if(developmentOptions.includes('לא יודע/ת')&&developmentDetail)a.push('סומנה תשובת ״לא יודע/ת״ בהיריון, בלידה ובהתפתחות, אך נמסר גם פירוט. כדאי לברר את מקור המידע.');
- const painStatus=S('האם יש כאב מתמשך או חוזר?')[0],painDetails=[choiceText('סוג הכאב'),R('פירוט ואיפה בגוף'),S('תדירות')[0],R('רמת כאב טיפוסית (0-10)'),R('רמת כאב בימים הקשים (0-10)'),...S('הכאב משפיע על'),...S('טיפול בכאב')].filter(v=>v!==undefined&&v!==null&&String(v).trim());
+ const painStatus=S('האם יש כאב מתמשך או חוזר?')[0],painDetails=[...RS('סוג הכאב'),R('פירוט ואיפה בגוף'),...RS('תדירות'),R('רמת כאב טיפוסית (0-10)'),R('רמת כאב בימים הקשים (0-10)'),...RS('הכאב משפיע על'),...RS('טיפול בכאב')].filter(v=>v!==undefined&&v!==null&&String(v).trim());
  if(painStatus==='לא'&&painDetails.length)a.push('נמסר שאין כאב מתמשך או חוזר, אך נמסרו גם פרטי כאב או טיפול. יש לברר את הסתירה.');
  else if(!painStatus&&painDetails.length)a.push('נמסרו פרטים על כאב, אך לא צוין אם יש כאב מתמשך או חוזר. כדאי לברר.');
  const therapy=S('טיפול נפשי').some(x=>x!='לא');if(therapy&&!has('טיפול: מתי ופירוט'))a.push('סומן טיפול נפשי, אך לא צוין מתי או פירוט. כדאי להשלים אם המידע זמין.');
  const eating=S('הפרעת אכילה (אנורקסיה, בולימיה, אכילה בולמוסית או כל הפרעת אכילה אחרת)').some(x=>x!='לא');if(eating&&!has('הפרעת אכילה: מאיזו שנה, ופירוט אם רוצים'))a.push('סומנה הפרעת אכילה, אך לא צוינה תקופה או הערה נוספת.');
- const therapyStatus=S('טיפול נפשי')[0]||'',therapyTypes=S('סוג הטיפול'),therapyDetail=V('טיפול: מתי ופירוט');
+ const therapyStatus=RS('טיפול נפשי')[0]||'',therapyTypes=RS('סוג הטיפול'),therapyDetail=R('טיפול: מתי ופירוט');
  if(therapyStatus==='לא'&&(therapyTypes.length||therapyDetail))a.push('סומן שאין טיפול נפשי, אך נמסר גם סוג טיפול או פירוט. כדאי לברר את הסתירה.');
  else if(!therapyStatus&&(therapyTypes.length||therapyDetail))a.push('נמסר סוג טיפול נפשי או פירוט, אך לא צוין אם הטיפול היה בעבר או מתקיים כיום.');
- const eatingStatus=S('הפרעת אכילה (אנורקסיה, בולימיה, אכילה בולמוסית או כל הפרעת אכילה אחרת)')[0]||'',eatingDetail=V('הפרעת אכילה: מאיזו שנה, ופירוט אם רוצים');
+ const eatingStatus=RS('הפרעת אכילה (אנורקסיה, בולימיה, אכילה בולמוסית או כל הפרעת אכילה אחרת)')[0]||'',eatingDetail=R('הפרעת אכילה: מאיזו שנה, ופירוט אם רוצים');
  if(eatingStatus==='לא'&&eatingDetail)a.push('סומנה תשובה שלילית לגבי הפרעת אכילה, אך נמסר גם פירוט. כדאי לברר את הסתירה.');
  else if(!eatingStatus&&eatingDetail)a.push('נמסר פירוט על הפרעת אכילה, אך לא צוין אם היא בעבר או כיום.');
  const dx=S('אבחונים קודמים').filter(x=>x!='לא');if(dx.length&&!has('אבחונים: שנה וממצאים עיקריים'))a.push('סומנו אבחונים קודמים, אך חסרים השנה או הממצאים העיקריים.');
@@ -839,10 +846,10 @@ function summary(out){
  const medicalBefore=MC.filter(m=>oa&&m.n&&m.n<oa),
   medicalAtOrAfter=MC.filter(m=>oa&&m.n&&m.n>=oa),
   medicalUndated=MC.filter(m=>!m.n||(!oa&&m.n));
- const devChoice=choiceText('היריון, לידה והתפתחות'),devDetail=rawF('פירוט'),devParts=[];
- if(devChoice==='אין אף אחד'&&!devDetail)devParts.push('לא דווח על קשיים או אירועים חריגים בהיריון, בלידה או בהתפתחות המוקדמת');
- else if(devChoice==='לא יודע/ת'&&!devDetail)devParts.push('הפרטים על ההיריון, הלידה וההתפתחות המוקדמת אינם ידועים');
- else if(devChoice&&devChoice!=='אין אף אחד'&&devChoice!=='לא יודע/ת')devParts.push('נמסר על '+devChoice);
+ const devOptions=C('היריון, לידה והתפתחות'),devPositive=devOptions.filter(x=>x!=='אין אף אחד'&&x!=='לא יודע/ת'),devDetail=rawF('פירוט'),devParts=[];
+ if(devOptions.includes('אין אף אחד')&&!devPositive.length&&!devDetail)devParts.push('לא דווח על קשיים או אירועים חריגים בהיריון, בלידה או בהתפתחות המוקדמת');
+ else if(devOptions.includes('לא יודע/ת')&&!devPositive.length&&!devDetail)devParts.push('הפרטים על ההיריון, הלידה וההתפתחות המוקדמת אינם ידועים');
+ else if(devPositive.length)devParts.push('נמסר על '+devPositive.join(', '));
  if(devDetail)devParts.push(devDetail);
  const siblingCount=F('מספר אחים ואחיות (לא כולל אותך)');
  const birthOrder=F('במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)');
@@ -1001,7 +1008,7 @@ function summary(out){
   F('שעת הליכה לישון ושעת קימה')&&'שעות השינה: '+F('שעת הליכה לישון ושעת קימה'),
   C('איכות שינה').length&&'איכות השינה: '+C('איכות שינה')[0],
   C('עייפות ביום').length&&'עייפות במהלך היום: '+C('עייפות ביום')[0],
-  C('בעיות שינה').length&&'תופעות שינה: '+choiceText('בעיות שינה')
+  C('בעיות שינה').some(x=>x!=='אין אף אחד')&&'תופעות שינה: '+C('בעיות שינה').filter(x=>x!=='אין אף אחד').join(', ')
  ]);
  const substances=ALL().filter(q=>q.k=='s').map(q=>{
   const a=[...q._e.querySelectorAll('input')],status=a[0]?.value;if(!status)return '';
@@ -1090,8 +1097,8 @@ function summary(out){
  if(divorceYear)familySentences.push(G_('התגרש','התגרשה','הנבדק/ת התגרש/ה')+' בשנת '+divorceYear);
  if(dominantHand)familySentences.push(G_('ידו הדומיננטית','ידה הדומיננטית','היד הדומיננטית')+' היא '+dominantHand);
  NPG('רקע משפחתי ואישי',familySentences);
- const sensoryDetails=choiceText('ראייה, שמיעה ומוטוריקה');
- if(sensoryDetails&&sensoryDetails!=='אין אף אחד')NPG('רקע חושי ומוטורי',[sensoryDetails]);
+ const sensoryDetails=C('ראייה, שמיעה ומוטוריקה').filter(x=>x!=='אין אף אחד').join(', ');
+ if(sensoryDetails)NPG('רקע חושי ומוטורי',[sensoryDetails]);
  const languageSentences=[];
  if(motherTongue)languageSentences.push('שפת האם היא '+motherTongue);
  if(schoolLanguage)languageSentences.push('שפת הלימוד בבית הספר הייתה '+schoolLanguage);
