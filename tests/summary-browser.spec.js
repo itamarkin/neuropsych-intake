@@ -94,13 +94,18 @@ async function textAnswer(page, label, value) {
 
 async function selectChoice(page, label, choice) {
   const q = await question(page, label);
-  const option = q.locator('.pill').filter({ hasText: new RegExp('^' + choice.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\async function selectChoice(page, label, choice) {
-  const q = await question(page, label);
-  const option = q.getByText(choice, { exact: true });
-  await expect(option, `Choice not found: ${label} → ${choice}`).toBeVisible();
-  await option.click();
-}') + '
-
+  const clicked = await q.locator('.pill').evaluateAll((items, wanted) => {
+    const option = items.find(item => item.dataset.v === wanted);
+    if (!option) return false;
+    option.click();
+    return true;
+  }, choice);
+  expect(clicked, `Choice not found: ${label} → ${choice}`).toBeTruthy();
+  await expect.poll(() => q.locator('input[type="hidden"]').first().inputValue()).toContain(choice);
+  await expect(q.locator('.pill').evaluateAll((items, wanted) =>
+    items.some(item => item.dataset.v === wanted && item.classList.contains('on')), choice
+  )).toBeTruthy();
+}
 async function makeSummary(page) {
   const lastSection = page.locator('#form > section[data-s="10"]');
   const lastHeading = (await lastSection.locator(':scope > h2').innerText()).trim();
