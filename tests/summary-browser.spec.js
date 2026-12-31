@@ -413,46 +413,6 @@ test('[draft] saved answers survive refresh in list and card modes', async ({ pa
   await expect(restoredName).toHaveValue('טיוטה במצב כרטיסיות');
 });
 
-async function makeSummary(page) {
-  const lastSection = page.locator('#form > section[data-s="10"]');
-  const lastHeading = (await lastSection.locator(':scope > h2').innerText()).trim();
-  await page.locator('#mn button').filter({ has: page.locator('span.t') }).evaluateAll((buttons, title) => {
-    const button = buttons.find(item => item.title === title);
-    if (!button) throw new Error('Section menu button not found: ' + title);
-    button.click();
-  }, lastHeading);
-  await expect(lastSection).toHaveClass(/on/);
-  await expect(lastSection.getByText('אני מצהיר/ה כי', { exact: true })).toBeVisible();
-  await expect(lastSection.locator('input[data-l="שם מלא"]')).toBeVisible();
-  await expect(page.locator('#vw')).toBeVisible();
-  await page.locator('#vw').click();
-  await expect(page.locator('#pvw')).toBeVisible();
-  const summary = page.locator('#docv .sumb');
-  await expect(summary).toBeVisible();
-  return summary;
-}
-
-test.afterEach(async ({ page }, testInfo) => {
-  if (testInfo.status === testInfo.expectedStatus) return;
-  const captured = errors.get(page) || [];
-  await testInfo.attach('browser-diagnostics.txt', {
-    body: Buffer.from([
-      'URL: ' + page.url(),
-      'Page errors:',
-      ...captured,
-      'Visible questions:',
-      ...(await page.locator('#form .q:visible').evaluateAll(items =>
-        items.map(item => (item.dataset.l || '(no data-l)') + ' | ' + (item.innerText || '').slice(0, 180))
-      ).catch(() => []))
-    ].join('\n')),
-    contentType: 'text/plain'
-  });
-  await testInfo.attach('failure-screenshot.png', {
-    body: await page.screenshot({ fullPage: true }).catch(() => Buffer.from([])),
-    contentType: 'image/png'
-  });
-});
-
 async function addTimelineCard(page, type, values) {
   const q = await question(page, 'תחנות חיים');
   await q.locator('.tadd button').filter({ hasText: '+ ' + type }).click();
