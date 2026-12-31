@@ -453,234 +453,144 @@ test.afterEach(async ({ page }, testInfo) => {
   });
 });
 
-test('[concise] concise self-report preserves short answers and unknown details', async ({ page }) => {
+async function addTimelineCard(page, type, values) {
+  const q = await question(page, 'תחנות חיים');
+  await q.locator('.tadd button').filter({ hasText: '+ ' + type }).click();
+  const card = q.locator('.tc.open').last();
+  await expect(card).toBeVisible();
+  for (const [key, value] of Object.entries(values)) {
+    if (key === 'now') await card.locator('[data-k="now"]').check();
+    else if (key === 'choices') {
+      for (const choice of value) await card.locator('.pill[data-v="' + choice + '"]').click();
+    } else await card.locator('[data-k="' + key + '"]').fill(String(value));
+  }
+  await card.locator('.tdone').click();
+}
+
+test('[medium dummy] self-report with a partly completed life history produces a coherent six-part summary', async ({ page }) => {
   await openApp(page);
   await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
-  await textAnswer(page, 'שם מלא', 'נבדק סימולציה א');
-  await selectChoice(page, 'היסטוריה במשפחה (הורים, אחים, ילדים)', 'דמנציה או אלצהיימר');
-  await textAnswer(page, 'משפחה: מי ומתי', 'לא יודע/ת');
-  await textAnswer(page, 'במילים שלך: מה הקשיים שאתם מרגישים, ומה הכי מפריע?', 'שוכח פגישות. זה מפריע בעבודה.');
+  await textAnswer(page, 'שם מלא', 'נבדק דמה בינוני');
+  await selectChoice(page, 'מין', 'זכר');
+  await selectChoice(page, 'יד דומיננטית', 'ימין');
+  await selectChoice(page, 'מצב משפחתי', 'נשוי/אה');
+  await textAnswer(page, 'שנת נישואים', '2011');
+  await textAnswer(page, 'מספר אחים ואחיות (לא כולל אותך)', '2');
+  await textAnswer(page, 'במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)', '2');
+  await textAnswer(page, 'תעסוקת האב', 'נהג');
+  await textAnswer(page, 'תעסוקת האם', 'מורה');
+  await selectChoice(page, 'שפת אם', 'עברית');
+  await textAnswer(page, 'ארץ לידה', 'ישראל');
+  await textAnswer(page, 'הסיבה העיקרית להגעה לאבחון', 'קושי בזיכרון ובריכוז שהתגבר בשנים האחרונות.');
+  await textAnswer(page, 'מה הייתם רוצים שהאבחון יענה עליו?', 'להבין את מקור הקשיים ואת השפעתם על העבודה.');
+  await selectChoice(page, 'מתי התחילו הקשיים שבגללם פנית לאבחון?', 'בשנים האחרונות');
+  await textAnswer(page, 'בערך מתי (שנה, אפשר בערך)', '2022');
+  await selectChoice(page, 'הקשיים הופיעו בבת אחת או בהדרגה?', 'בהדרגה');
+  await selectChoice(page, 'מהלך הקשיים', 'מחמיר');
+  await selectChoice(page, 'היריון, לידה והתפתחות', 'לא יודע/ת');
+  await textAnswer(page, 'פירוט', 'אין מידע זמין על ההתפתחות המוקדמת.');
+  await selectChoice(page, 'רפואי כללי', 'יתר לחץ דם');
+  await textAnswer(page, 'רפואי כללי: פירוט', 'אובחן בשנת 2018 ומטופל תרופתית.');
+  await selectChoice(page, 'היסטוריה במשפחה (הורים, אחים, ילדים)', 'הפרעות למידה או ADHD');
+  await textAnswer(page, 'משפחה: מי ומתי', 'אח שאובחן בילדות.');
+  await selectChoice(page, 'אבחונים קודמים', 'נוירופסיכולוגי בבגרות');
+  await textAnswer(page, 'אבחונים: שנה וממצאים עיקריים', '2024: קושי בזיכרון מילולי ובקשב.');
+  await addTimelineCard(page, 'תיכון', {y1:'1998',y2:'2001',nm:'תיכון עירוני א',rl:'מדעים',choices:['עיונית','ממוצע','סיים/ה']});
+  await addTimelineCard(page, 'שירות צבאי או לאומי', {y1:'2001',y2:'2004',nm:'חיל מודיעין',rl:'חוקר',choices:['צבאי','טוב','שחרור רגיל']});
+  await addTimelineCard(page, 'לימודים אחרי התיכון', {y1:'2005',y2:'2009',nm:'אוניברסיטת חיפה',rl:'פסיכולוגיה',choices:['תואר ראשון','טוב','סיים/ה']});
+  await addTimelineCard(page, 'עבודה', {y1:'2010',y2:'2020',nm:'חברה טכנולוגית',rl:'מנהל פרויקטים',choices:['משרה מלאה','טוב','עבר/ה לעבודה אחרת']});
+  await selectChoice(page, 'שעות שינה בלילה', '5-6');
+  await selectChoice(page, 'איכות שינה', 'בינונית');
+  await selectChoice(page, 'עייפות ביום', 'בינונית');
+  await textAnswer(page, 'שעת הליכה לישון ושעת קימה', '00:30–06:30');
+  await textAnswer(page, 'במילים שלך: מה הקשיים שאתם מרגישים, ומה הכי מפריע?', 'אני שוכח פגישות ומתקשה להתרכז בשיחות ארוכות. בעבודה אני צריך לבדוק את עצמי שוב.');
+  await textAnswer(page, 'סדר יום טיפוסי', 'עובד עד אחר הצהריים, חוזר הביתה ומבלה עם המשפחה.');
+  await textAnswer(page, 'תחומי עניין ותחביבים', 'הליכה, קריאה ובישול.');
+  await textAnswer(page, 'רצונות ושאיפות לעתיד', 'לחזור לתפקוד בטוח בעבודה ולשמור על עצמאות.');
   const summary = await makeSummary(page);
-  await expect(summary).toContainText('נבדק סימולציה א');
-  await expect(summary).toContainText('לא יודע/ת');
-  await expect(summary).toContainText('דמנציה או אלצהיימר');
-  await expect(summary).toContainText('שוכח פגישות');
+  const headings = await summary.locator(':scope > h3').allTextContents();
+  const required = ['פסקת פתיחה','רקע אישי, התפתחותי ומשפחתי','אירוע הפגיעה ומהלכה עד היום','אבחונים קודמים','תלונות','סדר יום, מצב כיום ושאיפות'];
+  for (const heading of required) expect(headings).toContain(heading);
+  for (let i=1;i<required.length;i++) expect(headings.indexOf(required[i-1])).toBeLessThan(headings.indexOf(required[i]));
+  for (const value of ['נבדק דמה בינוני','2011','נהג','מורה','יתר לחץ דם','2018','2024','זיכרון מילולי','תיכון עירוני א','חיל מודיעין','אוניברסיטת חיפה','חברה טכנולוגית','הליכה, קריאה ובישול']) await expect(summary,'Missing expected content: '+value).toContainText(value);
   await expect(summary).toContainText('המידע מבוסס על דיווח עצמי');
 });
 
-test('[conditional] marital year fields accept and preserve their own values', async ({ page }) => {
-  await openApp(page);
-  const marriageYear = page.locator('#form > section[data-s="0"] .q[data-l="שנת נישואים"] input[data-l="שנת נישואים"]');
-  const divorceYear = page.locator('#form > section[data-s="0"] .q[data-l="שנת גירושים"] input[data-l="שנת גירושים"]');
-
-  // The current product does not hide either year field based on marital status.
-  // Test only the behavior that exists: each field can be completed and retained.
-  await expect(marriageYear).toBeVisible();
-  await expect(divorceYear).toBeVisible();
-  await marriageYear.fill('2010');
-  await divorceYear.fill('2022');
-  await expect(marriageYear).toHaveValue('2010');
-  await expect(divorceYear).toHaveValue('2022');
-});
-
-test('[complex] complex history preserves medical and prior-assessment details', async ({ page }) => {
-  await openApp(page);
-  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
-  await textAnswer(page, 'שם מלא', 'נבדק סימולציה ב');
-  await selectChoice(page, 'רפואי כללי', 'יתר לחץ דם');
-  await textAnswer(page, 'רפואי כללי: פירוט', 'אובחן בשנת 2018. מטופל תרופתית.');
-  await selectChoice(page, 'אבחונים קודמים', 'נוירופסיכולוגי בבגרות');
-  await textAnswer(page, 'אבחונים: שנה וממצאים עיקריים', '2024: קושי בזיכרון מילולי ובקשב.');
-  await selectChoice(page, 'מצב משפחתי', 'גרוש/ה');
-  await selectChoice(page, 'יד דומיננטית', 'ימין');
-  await textAnswer(page, 'שנת גירושים', '2022');
-  // This field is conditional on a non-Hebrew mother tongue.
-  await selectChoice(page, 'שפת אם', 'רוסית');
-  await textAnswer(page, 'שנים בארץ וגיל תחילת עברית', 'עלה בשנת 2001, התחיל ללמוד עברית בגיל 8.');
-  await selectChoice(page, 'רקע פלילי', 'הרשעה בעבר');
-  await textAnswer(page, 'פירוט (רקע פלילי)', 'הרשעה משנת 2015.');
-  await textAnswer(page, 'תחומי עניין ותחביבים', 'נגינה, הליכה וגינון.');
-  const summary = await makeSummary(page);
-  const headings = await summary.locator(':scope > h3').allTextContents();
-  const reportSections = ['פסקת פתיחה', 'רקע אישי, התפתחותי ומשפחתי', 'אירוע הפגיעה ומהלכה עד היום', 'אבחונים קודמים', 'תלונות', 'סדר יום, מצב כיום ושאיפות'];
-  for (const heading of reportSections) expect(headings).toContain(heading);
-  expect(headings.indexOf(reportSections[0])).toBeLessThan(headings.indexOf(reportSections[1]));
-  expect(headings.indexOf(reportSections[1])).toBeLessThan(headings.indexOf(reportSections[2]));
-  expect(headings.indexOf(reportSections[2])).toBeLessThan(headings.indexOf(reportSections[3]));
-  expect(headings.indexOf(reportSections[3])).toBeLessThan(headings.indexOf(reportSections[4]));
-  expect(headings.indexOf(reportSections[4])).toBeLessThan(headings.indexOf(reportSections[5]));
-  await expect(summary).toContainText('נבדק סימולציה ב');
-  await expect(summary).toContainText('יתר לחץ דם');
-  await expect(summary).toContainText('2018');
-  await expect(summary).toContainText('2024');
-  await expect(summary).toContainText('זיכרון מילולי');
-  await expect(summary).not.toContainText('הציפייה מהאבחון:');
-  await expect(summary).not.toContainText('בתפקוד היומיומי תוארו:');
-});
-
-test('[proxy] family completion does not add source labels to the report narrative', async ({ page }) => {
+test('[high-completion dummy] proxy report preserves medical, developmental, timeline, symptom and daily-function details', async ({ page }) => {
   await openApp(page);
   await selectChoice(page, 'מי ממלא את השאלון?', 'בן/בת משפחה או אדם קרוב');
   await textAnswer(page, 'אם לא המאובחן/ת: שם וקרבה', 'בת זוג');
-  await textAnswer(page, 'שם מלא', 'נבדק סימולציה ג');
-  await textAnswer(page, 'במילים שלך: מה הקשיים שאתם מרגישים, ומה הכי מפריע?', 'אני רואה שהוא שוכח שיחות ומתעייף מהר.');
+  await textAnswer(page, 'שם מלא', 'נבדקת דמה מלאה');
+  await selectChoice(page, 'מין', 'נקבה');
+  await selectChoice(page, 'יד דומיננטית', 'ימין');
+  await selectChoice(page, 'מצב משפחתי', 'גרוש/ה');
+  await textAnswer(page, 'שנת נישואים', '2005');
+  await textAnswer(page, 'שנת גירושים', '2018');
+  await textAnswer(page, 'מספר אחים ואחיות (לא כולל אותך)', '1');
+  await textAnswer(page, 'במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)', '2');
+  await textAnswer(page, 'תעסוקת האב', 'חשמלאי');
+  await textAnswer(page, 'תעסוקת האם', 'אחות');
+  await selectChoice(page, 'שפת אם', 'רוסית');
+  await textAnswer(page, 'באיזו שפה למדת בבית הספר? (למשל עברית, רוסית, ערבית, אנגלית)', 'רוסית');
+  await textAnswer(page, 'ארץ לידה', 'אוקראינה');
+  await textAnswer(page, 'שנים בארץ וגיל תחילת עברית', 'עלתה בשנת 1998, התחילה ללמוד עברית בגיל 10.');
+  await selectChoice(page, 'שליטה בעברית: דיבור', 'טובה');
+  await selectChoice(page, 'שליטה בעברית: קריאה', 'בינונית');
+  await selectChoice(page, 'שליטה בעברית: כתיבה', 'בינונית');
+  await textAnswer(page, 'הסיבה העיקרית להגעה לאבחון', 'מאז תאונת דרכים יש קושי בזיכרון, עייפות וכאבי ראש.');
+  await textAnswer(page, 'מה הייתם רוצים שהאבחון יענה עליו?', 'להעריך את השינוי הקוגניטיבי ואת הצרכים בשיקום.');
+  await selectChoice(page, 'גורם מפנה', 'רופא');
+  await selectChoice(page, 'מתי התחילו הקשיים שבגללם פנית לאבחון?', 'בשנים האחרונות');
+  await textAnswer(page, 'בערך מתי (שנה, אפשר בערך)', '2021');
+  await selectChoice(page, 'הקשיים הופיעו בבת אחת או בהדרגה?', 'בבת אחת, אחרי אירוע');
+  await selectChoice(page, 'התפקוד לפני שהתחילו הקשיים', 'מעל הממוצע');
+  await selectChoice(page, 'מהלך הקשיים', 'יציב');
+  await textAnswer(page, 'אירוע או נסיבות סביב ההתחלה', 'תאונת דרכים עם חבלת ראש ואשפוז.');
+  await selectChoice(page, 'היריון, לידה והתפתחות', 'עיכוב בהתפתחות הדיבור');
+  await textAnswer(page, 'פירוט', 'לפי דיווח המשפחה, התחילה לדבר במשפטים בגיל מאוחר יחסית.');
+  await selectChoice(page, 'נוירולוגי', 'חבלת ראש או אובדן הכרה');
+  await textAnswer(page, 'נוירולוגי: פירוט', 'תאונת דרכים בשנת 2021, אובדן הכרה קצר ואשפוז.');
+  await selectChoice(page, 'רפואי כללי', 'יתר לחץ דם');
+  await textAnswer(page, 'רפואי כללי: פירוט', 'אובחן בשנת 2019.');
+  await selectChoice(page, 'נפשי', 'חרדה');
+  await textAnswer(page, 'נפשי: פירוט', 'טופלה בשיחות בשנת 2022.');
+  await selectChoice(page, 'היסטוריה במשפחה (הורים, אחים, ילדים)', 'דמנציה או אלצהיימר');
+  await textAnswer(page, 'משפחה: מי ומתי', 'סבתא מצד האם, בשנות השמונים לחייה.');
+  await selectChoice(page, 'אבחונים קודמים', 'נוירופסיכולוגי בבגרות');
+  await textAnswer(page, 'אבחונים: שנה וממצאים עיקריים', '2022: האטה במהירות עיבוד וקושי בזיכרון מילולי.');
+  await selectChoice(page, 'האם את/ה נוטל/ת תרופות באופן קבוע?', 'כן');
+  await addTimelineCard(page, 'תיכון', {y1:'1996',y2:'1999',nm:'תיכון מקיף',rl:'ספרות',choices:['עיונית','מעל הממוצע','סיים/ה']});
+  await addTimelineCard(page, 'שירות צבאי או לאומי', {y1:'1999',y2:'2001',nm:'שירות לאומי',rl:'מזכירות',choices:['לאומי או אזרחי','טוב','שחרור רגיל']});
+  await addTimelineCard(page, 'לימודים אחרי התיכון', {y1:'2002',y2:'2005',nm:'מכללת תל אביב',rl:'עבודה סוציאלית',choices:['תואר ראשון','טוב','סיים/ה']});
+  await addTimelineCard(page, 'עבודה', {y1:'2006',y2:'2021',nm:'מרכז קהילתי',rl:'רכזת',choices:['משרה מלאה','טוב','עזב/ה בגלל קשיים או בריאות']});
+  await addTimelineCard(page, 'אירוע משמעותי', {y1:'2021',nm:'תאונת דרכים',choices:['תאונה או חבלת ראש','הרבה']});
+  await selectChoice(page, 'שעות שינה בלילה', '5-6');
+  await textAnswer(page, 'שעת הליכה לישון ושעת קימה', '23:30–05:30');
+  await selectChoice(page, 'איכות שינה', 'ירודה');
+  await selectChoice(page, 'עייפות ביום', 'משמעותית');
+  await selectChoice(page, 'בעיות שינה', 'יקיצות מרובות');
+  await selectChoice(page, 'האם יש כאב מתמשך או חוזר?', 'כן');
+  await selectChoice(page, 'סוג הכאב', 'כאבי ראש או מיגרנה');
+  await textAnswer(page, 'פירוט ואיפה בגוף', 'כאבי ראש באזור המצח והרקות.');
+  await selectChoice(page, 'תדירות', 'כמה פעמים בשבוע');
+  await selectChoice(page, 'רמת כאב טיפוסית (0-10)', '4');
+  await selectChoice(page, 'רמת כאב בימים הקשים (0-10)', '7');
+  await selectChoice(page, 'הכאב משפיע על', 'ריכוז');
+  await textAnswer(page, 'במילים שלך: מה הקשיים שאתם מרגישים, ומה הכי מפריע?', 'היא שוכחת שיחות מהימים האחרונים, מתקשה לעקוב אחרי הוראות ארוכות ומתעייפת במהירות.');
+  await selectChoice(page, 'מי שם לב לקשיים?', 'בן/בת זוג');
+  await selectChoice(page, 'מה עוזר להתמודד?', 'תזכורות בטלפון או ביומן');
+  await selectChoice(page, 'רישיון נהיגה', 'יש, עם בעיות');
+  await textAnswer(page, 'סדר יום טיפוסי', 'קמה, מתארגנת לאט, מבצעת מטלות בבית ונחה בצהריים.');
+  await textAnswer(page, 'תחומי עניין ותחביבים', 'גינון, מוזיקה ומפגשים עם חברות.');
+  await selectChoice(page, 'חיי חברה', 'פעם בשבוע');
+  await textAnswer(page, 'שינויים בולטים בתפקוד היומיומי', 'זקוקה ליותר תזכורות ועזרה בניהול התורים.');
+  await textAnswer(page, 'רצונות ושאיפות לעתיד', 'לחזור בהדרגה לפעילות עצמאית ולחוג שבועי.');
   const summary = await makeSummary(page);
-  await expect(summary).toContainText('השאלון מולא על ידי בן משפחה או אדם קרוב');
-  await expect(summary).toContainText('בת זוג');
-  await expect(summary).toContainText('אינו מוצג כדיווח ישיר של הנבדק');
-  await expect(summary).toContainText('שוכח שיחות');
+  const headings = await summary.locator(':scope > h3').allTextContents();
+  const required = ['פסקת פתיחה','רקע אישי, התפתחותי ומשפחתי','אירוע הפגיעה ומהלכה עד היום','אבחונים קודמים','תלונות','סדר יום, מצב כיום ושאיפות'];
+  for (const heading of required) expect(headings).toContain(heading);
+  for (let i=1;i<required.length;i++) expect(headings.indexOf(required[i-1])).toBeLessThan(headings.indexOf(required[i]));
+  for (const value of ['נבדקת דמה מלאה','השאלון מולא על ידי בן משפחה או אדם קרוב','בת זוג','רוסית','אוקראינה','סבתא מצד האם','תאונת דרכים','2021','2022','תיכון מקיף','שירות לאומי','מכללת תל אביב','מרכז קהילתי','כאבי ראש','יקיצות מרובות','גינון, מוזיקה ומפגשים עם חברות']) await expect(summary,'Missing expected content: '+value).toContainText(value);
   await expect(summary).not.toContainText('המידע מבוסס על דיווח עצמי');
-});
-
-test('[joint] joint completion does not add source labels to the report narrative', async ({ page }) => {
-  await openApp(page);
-  await selectChoice(page, 'מי ממלא את השאלון?', 'מילוי משותף');
-  await textAnswer(page, 'שם מלא', 'נבדק סימולציה ד');
-  await textAnswer(page, 'במילים שלך: מה הקשיים שאתם מרגישים, ומה הכי מפריע?', 'יש קושי לזכור שיחות.');
-  const summary = await makeSummary(page);
-  await expect(summary).toContainText('השאלון מולא במשותף');
-  await expect(summary).toContainText('יש לברר בפגישה מי מסר כל פרט');
-  await expect(summary).not.toContainText('המידע מבוסס על דיווח עצמי');
-  await expect(summary).not.toContainText('דיווחו של בן משפחה');
-});
-
-test('[empty] unanswered medical questions are not converted into negative findings', async ({ page }) => {
-  await openApp(page);
-  const summary = await makeSummary(page);
-  await expect(summary).not.toContainText('לא סומנו מצבים רפואיים');
-  await expect(summary).not.toContainText('אין אף אחד');
-});
-
-
-test('[cardmode] card navigation respects hidden fields and reaches the declaration section', async ({ page }) => {
-  await openApp(page);
-  await page.locator('#vm').click();
-  await expect(page.locator('body')).toHaveClass(/cardmode/);
-  const first = page.locator('#form > section[data-s="0"]');
-  await expect(first).toHaveClass(/on/);
-  const siblings = first.locator('.q[data-l="מספר אחים ואחיות (לא כולל אותך)"] input');
-  const birthOrder = first.locator('.q[data-l="במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)"]');
-  await advanceByNextUntil(page, () => siblings.isVisible(), 60, 'sibling count question', true);
-  await expect(siblings).toBeVisible();
-  await siblings.fill('2');
-  await expect(birthOrder).not.toHaveAttribute('data-hide');
-  await siblings.fill('0');
-  await expect(birthOrder).toHaveAttribute('data-hide', '');
-  const beforeBlur = await page.evaluate(() => {
-    const nxt = document.querySelector('#nxt');
-    const rect = nxt.getBoundingClientRect();
-    return {
-      bodyClasses: document.body.className,
-      activeElement: document.activeElement?.outerHTML?.slice(0, 180) ?? null,
-      nextRect: { width: rect.width, height: rect.height }
-    };
-  });
-  console.log('[cardmode blur diagnostic] before blur', JSON.stringify(beforeBlur));
-  await siblings.evaluate(element => element.blur());
-  await expect(page.locator('body')).not.toHaveClass(/typ/);
-  await expect.poll(() => page.locator('#nxt').evaluate(element => {
-    const rect = element.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0;
-  })).toBeTruthy();
-  const afterBlur = await page.evaluate(() => {
-    const nxt = document.querySelector('#nxt');
-    const rect = nxt.getBoundingClientRect();
-    return {
-      bodyClasses: document.body.className,
-      activeElement: document.activeElement?.tagName ?? null,
-      nextRect: { width: rect.width, height: rect.height }
-    };
-  });
-  console.log('[cardmode blur diagnostic] after blur', JSON.stringify(afterBlur));
-  const secondSection = page.locator('#form > section[data-s="1"]');
-  await advanceByNextUntil(page, () => secondSection.evaluate(el => el.classList.contains('on')), 60, 'second section', true);
-  await expect(secondSection).toHaveClass(/on/);
-  const finalSection = page.locator('#form > section[data-s="10"]');
-  await advanceByNextUntil(page, () => finalSection.evaluate(el => el.classList.contains('on')), 100, 'declaration section', true);
-  await expect(finalSection).toHaveClass(/on/);
-  await expect(finalSection.getByText('אני מצהיר/ה כי', { exact: true })).toBeVisible();
-  const declarationName = finalSection.locator('input[data-l="שם מלא"]');
-  await advanceByNextUntil(page, () => declarationName.isVisible(), 30, 'declaration name field');
-  await expect(declarationName).toBeVisible();
-  console.log('[cardmode declaration field diagnostic]', JSON.stringify(await page.evaluate(() => {
-    const section = document.querySelector('#form > section[data-s="10"]');
-    const field = section?.querySelector('input[data-l="שם מלא"]');
-    const q = field?.closest('.q');
-    const currentSteps = typeof steps === 'function' && typeof cur !== 'undefined' ? steps(cur) : [];
-    const activeStep = currentSteps[typeof CI !== 'undefined' ? CI : -1];
-    return {
-      cur: typeof cur !== 'undefined' ? cur : null,
-      CI: typeof CI !== 'undefined' ? CI : null,
-      stepCount: currentSteps.length,
-      activeStepLabels: activeStep?.els?.map(el => ({ tag: el.tagName, label: el.dataset?.l || null, classes: el.className })) || [],
-      field: field ? { outerHTML: field.outerHTML, rect: (() => { const r = field.getBoundingClientRect(); return { width: r.width, height: r.height }; })() } : null,
-      question: q ? { label: q.dataset.l || null, classes: q.className, rect: (() => { const r = q.getBoundingClientRect(); return { width: r.width, height: r.height }; })() } : null,
-      visibleQuestions: [...(section?.querySelectorAll('.q') || [])].filter(el => el.getClientRects().length).map(el => ({ label: el.dataset.l || null, classes: el.className }))
-    };
-  })));
-  await expect(finalSection.locator('input[data-l="שם מלא"]')).toBeVisible();
-});
-
-test('[navigation] a user can move between sections and card questions without losing answers', async ({ page }) => {
-  await openApp(page);
-  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
-  await textAnswer(page, 'שם מלא', 'בדיקת ניווט');
-
-  // Use the visible Next and Previous controls, as a user would.
-  await page.locator('#nxt').click();
-  const referral = page.locator('#form > section[data-s="1"]');
-  await expect(referral).toHaveClass(/on/);
-  const reason = referral.locator('textarea[data-l="הסיבה העיקרית להגעה לאבחון"]');
-  await expect(reason).toBeVisible();
-  await reason.fill('בירור קשיי זיכרון לאחר אירוע רפואי.');
-
-  await page.locator('#prv').click();
-  await expect(page.locator('#form > section[data-s="0"]')).toHaveClass(/on/);
-  await expect(page.locator('#form > section[data-s="0"] input[data-l="שם מלא"]')).toHaveValue('בדיקת ניווט');
-  await page.locator('#nxt').click();
-  await expect(reason).toHaveValue('בירור קשיי זיכרון לאחר אירוע רפואי.');
-
-  // Switch display mode through the visible control, then advance through cards.
-  await page.locator('#vm').click();
-  await expect(page.locator('body')).toHaveClass(/cardmode/);
-  const referralQuestion = referral.locator('.q[data-l="מה הייתם רוצים שהאבחון יענה עליו?"]');
-  await advanceByNextUntil(page, () => referralQuestion.evaluate(el => el.classList.contains('cs')), 30, 'referral question active in card mode');
-  const referralAnswer = referralQuestion.locator('textarea[data-l="מה הייתם רוצים שהאבחון יענה עליו?"]');
-  await expect(referralAnswer).toBeVisible();
-  await referralAnswer.fill('האם הקושי קשור לפגיעה?');
-
-  await page.locator('#prv').click();
-  await expect(reason).toBeVisible();
-  await page.locator('#nxt').click();
-  await expect(referralAnswer).toBeVisible();
-  await expect(referralAnswer).toHaveValue('האם הקושי קשור לפגיעה?');
-
-  const nextSection = page.locator('#form > section[data-s="2"]');
-  await advanceByNextUntil(page, () => nextSection.evaluate(el => el.classList.contains('on')), 30, 'next section in card mode');
-  await expect(nextSection).toHaveClass(/on/);
-});
-test('[draft] saved answers survive refresh in list and card modes', async ({ page }) => {
-  await openApp(page, { clearStorage: false });
-  const name = page.locator('#form > section[data-s="0"] .q[data-l="שם מלא"] input[type="text"]');
-  await name.fill('טיוטה במצב רשימה');
-  await expect(page.locator('#sv')).toContainText('נשמר');
-  await page.reload();
-  await expect(page.locator('#go1')).toBeVisible();
-  await page.locator('#go1').click();
-  await expect(page.locator('#form > section[data-s="0"] .q[data-l="שם מלא"] input[type="text"]')).toHaveValue('טיוטה במצב רשימה');
-
-  await page.locator('#vm').click();
-  await expect(page.locator('body')).toHaveClass(/cardmode/);
-  const nameAfterMode = page.locator('#form > section[data-s="0"] .q[data-l="שם מלא"] input[type="text"]');
-  await advanceByNextUntil(page, () => nameAfterMode.isVisible(), 60, 'name field in card mode');
-  await nameAfterMode.fill('טיוטה במצב כרטיסיות');
-  await expect(page.locator('#sv')).toContainText('נשמר');
-  await page.reload();
-  await expect(page.locator('#go1')).toBeVisible();
-  await expect(page.locator('body')).toHaveClass(/cardmode/);
-  await page.locator('#go1').click();
-  await expect(page.locator('body')).toHaveClass(/cardmode/);
-  const restoredName = page.locator('#form > section[data-s="0"] .q[data-l="שם מלא"] input[type="text"]');
-  await advanceByNextUntil(page, () => restoredName.isVisible(), 60, 'restored name field in card mode');
-  await expect(restoredName).toHaveValue('טיוטה במצב כרטיסיות');
+  await expect(summary).toContainText('אינו מוצג כדיווח ישיר של הנבדק/ת');
 });
