@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, stat, writeFile, mkdir } from 'node:fs/promises';
 
 const BASE = 'http://127.0.0.1:4173/index.html';
 const errors = new WeakMap();
@@ -178,10 +178,11 @@ async function captureSummaryQualityCase(page, summary, testInfo, scenario, find
   const record = { scenario, inputs, output, findings, checks };
   const json = JSON.stringify(record, null, 2);
   console.log('[SUMMARY_QUALITY_CAPTURE] ' + JSON.stringify({ scenario, findings, checks, outputText: output.text }));
-  await testInfo.attach('summary-quality-' + scenario.replace(/[^a-z0-9-]/gi, '-') + '.json', {
-    body: Buffer.from(json, 'utf8'),
-    contentType: 'application/json'
-  });
+  const filename = 'summary-quality-' + scenario.replace(/[^a-z0-9-]/gi, '-') + '.json';
+  await mkdir(testInfo.outputDir, { recursive: true });
+  const outputPath = testInfo.outputPath(filename);
+  await writeFile(outputPath, json, 'utf8');
+  await testInfo.attach(filename, { path: outputPath, contentType: 'application/json' });
   return record;
 }
 
@@ -837,5 +838,63 @@ test('[quality capture] selected sensory information appears in the narrative ba
   await captureSummaryQualityCase(page, summary, testInfo, 'sensory-background', [], {
     selectedSensoryInformation: 'משקפיים או עדשות',
     includedInNarrative: true
+  });
+});
+
+
+test('[quality capture] negative development answer and free-text detail do not create contradictory statements', async ({ page }, testInfo) => {
+  await openApp(page);
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק סתירת התפתחות');
+  await selectChoice(page, 'היריון, לידה והתפתחות', 'אין אף אחד');
+  const detail = 'נמסר על עיכוב בהתפתחות הדיבור.';
+  await textAnswer(page, 'פירוט', detail);
+  const summary = await makeSummary(page);
+  const text = await summary.innerText();
+  expect(text).not.toContain('לא דווח על קשיים או אירועים חריגים בהיריון');
+  await expect(summary).toContainText(detail);
+  await expect(summary).toContainText('יש לברר את הסתירה');
+  await captureSummaryQualityCase(page, summary, testInfo, 'development-history-conflict', [], {
+    negativeChoice: 'אין אף אחד',
+    detail,
+    contradictoryNegativePhrasePresent: text.includes('לא דווח על קשיים או אירועים חריגים בהיריון')
+  });
+});
+
+test('[quality capture] no-pain answer and pain details are flagged without a negative narrative', async ({ page }, testInfo) => {
+  await openApp(page);
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק סתירת כאב');
+  await selectChoice(page, 'האם יש כאב מתמשך או חוזר?', 'לא');
+  const detail = 'כאבי ראש באזור המצח והרקות.';
+  await textAnswer(page, 'פירוט ואיפה בגוף', detail);
+  const summary = await makeSummary(page);
+  const text = await summary.innerText();
+  expect(text).not.toContain('נמסר שאין כאב מתמשך או חוזר');
+  await expect(summary).toContainText(detail);
+  await expect(summary).toContainText('יש לברר את הסתירה');
+  await captureSummaryQualityCase(page, summary, testInfo, 'pain-history-conflict', [], {
+    negativeChoice: 'לא',
+    detail,
+    contradictoryNegativePhrasePresent: text.includes('נמסר שאין כאב מתמשך או חוזר')
+  });
+});
+
+test('[quality capture] invalid birth date is not used to calculate age', async ({ page }, testInfo) => {
+  await openApp(page);
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק תאריך לא תקין');
+  const q = await question(page, 'תאריך לידה');
+  const parts = q.locator('input[type="text"]');
+  await parts.nth(0).fill('31');
+  await parts.nth(1).fill('02');
+  await parts.nth(2).fill('2000');
+  const summary = await makeSummary(page);
+  const text = await summary.innerText();
+  expect(text).not.toMatch(/בן\s+\d+|בת\s+\d+/);
+  await expect(summary).toContainText('תאריך הלידה אינו תקין או נמצא בעתיד');
+  await captureSummaryQualityCase(page, summary, testInfo, 'invalid-birth-date', [], {
+    sourceBirthDate: '31.02.2000',
+    ageWasNotCalculated: !/בן\s+\d+|בת\s+\d+/.test(text)
   });
 });
