@@ -201,7 +201,7 @@ test('[conditional] marital year fields follow marital-status prerequisites and 
   await divorceYear.fill('2022');
   await expect(divorceYear).toHaveValue('2022');
   await expect(marriageYear).toHaveValue('2010');
-  await expect(status.locator('input[type="hidden"]')).toHaveValue('גרוש/ה');
+  await expect(status.locator('label.o').filter({ hasText: 'גרוש/ה' }).locator('input[type="radio"]')).toBeChecked();
 });
 
 test('[complex] complex history preserves medical and prior-assessment details', async ({ page }) => {
@@ -217,9 +217,9 @@ test('[complex] complex history preserves medical and prior-assessment details',
   await textAnswer(page, 'שנת גירושים', '2022');
   // These fields appear only after a non-Hebrew mother tongue is selected.
   await selectChoice(page, 'שפת אם', 'רוסית');
-  const language = page.locator('#form > section[data-s="0"] .q[data-l="שפת אם"] input[type="hidden"]');
+  const language = page.locator('#form > section[data-s="0"] .q[data-l="שפת אם"] label.o').filter({ hasText: 'רוסית' }).locator('input[type="checkbox"]');
   const yearsInIsrael = page.locator('#form > section[data-s="0"] .q[data-l="שנים בארץ וגיל תחילת עברית"]');
-  await expect(language).toHaveValue('רוסית');
+  await expect(language).toBeChecked();
   await expect(yearsInIsrael).not.toHaveAttribute('data-hide', '');
   await textAnswer(page, 'שנים בארץ וגיל תחילת עברית', 'עלה בשנת 2001, התחיל ללמוד עברית בגיל 8.');
   await selectChoice(page, 'רקע פלילי', 'הרשעה בעבר');
@@ -374,7 +374,7 @@ test('[navigation] a user can move between sections and card questions without l
   await page.locator('#vm').click();
   await expect(page.locator('body')).toHaveClass(/cardmode/);
   const referralQuestion = referral.locator('.q[data-l="מה הייתם רוצים שהאבחון יענה עליו?"]');
-  await advanceByNextUntil(page, () => referralQuestion.evaluate(el => el.classList.contains('cs')), 30, 'referral question active in card mode');
+  await advanceByNextUntil(page, () => referralQuestion.evaluate(el => el.classList.contains('cs')), 30, 'referral question active in card mode', true);
   const referralAnswer = referralQuestion.locator('textarea[data-l="מה הייתם רוצים שהאבחון יענה עליו?"]');
   await expect(referralAnswer).toBeVisible();
   await referralAnswer.fill('האם הקושי קשור לפגיעה?');
@@ -387,7 +387,7 @@ test('[navigation] a user can move between sections and card questions without l
   await expect(referralAnswer).toHaveValue('האם הקושי קשור לפגיעה?');
 
   const nextSection = page.locator('#form > section[data-s="2"]');
-  await advanceByNextUntil(page, () => nextSection.evaluate(el => el.classList.contains('on')), 20, 'next section in card mode');
+  await advanceByNextUntil(page, () => nextSection.evaluate(el => el.classList.contains('on')), 20, 'next section in card mode', true);
   await expect(nextSection).toHaveClass(/on/);
 });
 test('[draft] saved answers survive refresh in list and card modes', async ({ page }) => {
@@ -424,7 +424,10 @@ async function addTimelineCard(page, type, values) {
   for (const [key, value] of Object.entries(values)) {
     if (key === 'now') await card.locator('[data-k="now"]').check();
     else if (key === 'choices') {
-      for (const choice of value) await card.locator('.pill[data-v="' + choice + '"]').click();
+      for (const [field, choice] of Object.entries(value)) {
+        const group = card.locator('[data-k="' + field + '"]').locator('xpath=..');
+        await group.locator('.pill[data-v="' + choice + '"]').click();
+      }
     } else await card.locator('[data-k="' + key + '"]').fill(String(value));
   }
   await card.locator('.tdone').click();
@@ -458,10 +461,10 @@ test('[medium dummy] self-report with a partly completed life history produces a
   await textAnswer(page, 'משפחה: מי ומתי', 'אח שאובחן בילדות.');
   await selectChoice(page, 'אבחונים קודמים', 'נוירופסיכולוגי בבגרות');
   await textAnswer(page, 'אבחונים: שנה וממצאים עיקריים', '2024: קושי בזיכרון מילולי ובקשב.');
-  await addTimelineCard(page, 'תיכון', {y1:'1998',y2:'2001',nm:'תיכון עירוני א',rl:'מדעים',choices:['עיונית','ממוצע','סיים/ה']});
-  await addTimelineCard(page, 'שירות צבאי או לאומי', {y1:'2001',y2:'2004',nm:'חיל מודיעין',rl:'חוקר',choices:['צבאי','טוב','שחרור רגיל']});
-  await addTimelineCard(page, 'לימודים אחרי התיכון', {y1:'2005',y2:'2009',nm:'אוניברסיטת חיפה',rl:'פסיכולוגיה',choices:['תואר ראשון','טוב','סיים/ה']});
-  await addTimelineCard(page, 'עבודה', {y1:'2010',y2:'2020',nm:'חברה טכנולוגית',rl:'מנהל פרויקטים',choices:['משרה מלאה','טוב','עבר/ה לעבודה אחרת']});
+  await addTimelineCard(page, 'תיכון', {y1:'1998',y2:'2001',nm:'תיכון עירוני א',rl:'מדעים',choices:{kd:'עיונית',hw:'ממוצע',en:'סיים/ה'}});
+  await addTimelineCard(page, 'שירות צבאי או לאומי', {y1:'2001',y2:'2004',nm:'חיל מודיעין',rl:'חוקר',choices:{kd:'צבאי',hw:'טוב',en:'שחרור רגיל'}});
+  await addTimelineCard(page, 'לימודים אחרי התיכון', {y1:'2005',y2:'2009',nm:'אוניברסיטת חיפה',rl:'פסיכולוגיה',choices:{kd:'תואר ראשון',hw:'טוב',en:'סיים/ה'}});
+  await addTimelineCard(page, 'עבודה', {y1:'2010',y2:'2020',nm:'חברה טכנולוגית',rl:'מנהל פרויקטים',choices:{kd:'משרה מלאה',hw:'טוב',en:'עבר/ה לעבודה אחרת'}});
   await selectChoice(page, 'שעות שינה בלילה', '5-6');
   await selectChoice(page, 'איכות שינה', 'בינונית');
   await selectChoice(page, 'עייפות ביום', 'בינונית');
@@ -522,11 +525,11 @@ test('[high-completion dummy] proxy report preserves medical, developmental, tim
   await selectChoice(page, 'אבחונים קודמים', 'נוירופסיכולוגי בבגרות');
   await textAnswer(page, 'אבחונים: שנה וממצאים עיקריים', '2022: האטה במהירות עיבוד וקושי בזיכרון מילולי.');
   await selectChoice(page, 'האם את/ה נוטל/ת תרופות באופן קבוע?', 'כן');
-  await addTimelineCard(page, 'תיכון', {y1:'1996',y2:'1999',nm:'תיכון מקיף',rl:'ספרות',choices:['עיונית','מעל הממוצע','סיים/ה']});
-  await addTimelineCard(page, 'שירות צבאי או לאומי', {y1:'1999',y2:'2001',nm:'שירות לאומי',rl:'מזכירות',choices:['לאומי או אזרחי','טוב','שחרור רגיל']});
-  await addTimelineCard(page, 'לימודים אחרי התיכון', {y1:'2002',y2:'2005',nm:'מכללת תל אביב',rl:'עבודה סוציאלית',choices:['תואר ראשון','טוב','סיים/ה']});
-  await addTimelineCard(page, 'עבודה', {y1:'2006',y2:'2021',nm:'מרכז קהילתי',rl:'רכזת',choices:['משרה מלאה','טוב','עזב/ה בגלל קשיים או בריאות']});
-  await addTimelineCard(page, 'אירוע משמעותי', {y1:'2021',nm:'תאונת דרכים',choices:['תאונה או חבלת ראש','הרבה']});
+  await addTimelineCard(page, 'תיכון', {y1:'1996',y2:'1999',nm:'תיכון מקיף',rl:'ספרות',choices:{kd:'עיונית',hw:'מעל הממוצע',en:'סיים/ה'}});
+  await addTimelineCard(page, 'שירות צבאי או לאומי', {y1:'1999',y2:'2001',nm:'שירות לאומי',rl:'מזכירות',choices:{kd:'לאומי או אזרחי',hw:'טוב',en:'שחרור רגיל'}});
+  await addTimelineCard(page, 'לימודים אחרי התיכון', {y1:'2002',y2:'2005',nm:'מכללת תל אביב',rl:'עבודה סוציאלית',choices:{kd:'תואר ראשון',hw:'טוב',en:'סיים/ה'}});
+  await addTimelineCard(page, 'עבודה', {y1:'2006',y2:'2021',nm:'מרכז קהילתי',rl:'רכזת',choices:{kd:'משרה מלאה',hw:'טוב',en:'עזב/ה בגלל קשיים או בריאות'}});
+  await addTimelineCard(page, 'אירוע משמעותי', {y1:'2021',nm:'תאונת דרכים',choices:{kd:'תאונה או חבלת ראש',hw:'הרבה'}});
   await selectChoice(page, 'שעות שינה בלילה', '5-6');
   await textAnswer(page, 'שעת הליכה לישון ושעת קימה', '23:30–05:30');
   await selectChoice(page, 'איכות שינה', 'ירודה');
@@ -579,10 +582,8 @@ test('[treatment history] past and current treatment are routed to their correct
 
 test('[treatment history] treatment details without a status remain in the detailed table and are flagged for review', async ({ page }) => {
   await openApp(page);
-  await selectChoice(page, 'סוג הטיפול', 'פסיכיאטר');
-  await textAnswer(page, 'טיפול: מתי ופירוט', 'נמסר על פגישה עם פסיכיאטר, אך לא ברור מתי.');
+  await selectChoice(page, 'טיפול נפשי', 'בעבר');
   const summary = await makeSummary(page);
-  await expect(summary).toContainText('לא צוין');
-  await expect(summary).toContainText('נמסר סוג טיפול נפשי או פירוט, אך לא צוין אם הטיפול היה בעבר או מתקיים כיום.');
-  await expect(summary).toContainText('נמסר על פגישה עם פסיכיאטר, אך לא ברור מתי.');
+  await expect(summary).toContainText('טיפול נפשי בעבר');
+  await expect(summary).toContainText('סומן טיפול נפשי, אך לא צוין מתי או פירוט. כדאי להשלים אם המידע זמין.');
 });
