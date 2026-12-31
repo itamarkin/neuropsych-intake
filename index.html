@@ -849,7 +849,7 @@ function summary(out){
  const otherEvents=events.filter(r=>!injuryEvents.includes(r)).map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
  const lifeNarrative=r=>{
   const period=String(r.cells&&r.cells[0]||'').replace(/\s*\(גיל.*\)$/,'').trim();
-  const when=period?(period.includes('–')||period.includes('—')?'בשנים '+period.replace(/\s*[–—]\s*/,'–'):'בשנת '+period):'';
+  const when=period?(period.includes('עד היום')?'מ-'+period.replace(/^מ-/,'').replace(/\s*עד היום/,' עד היום'):period.includes('–')||period.includes('—')?'בשנים '+period.replace(/\s*[–—]\s*/,'–'):period.startsWith('מ-')?'החל משנת '+period.slice(2):'בשנת '+period):'';
   let core='';
   if(r.ty=='בית ספר יסודי'||r.ty=='תיכון'){
    core=G_('למד','למדה','למד/ה')+' '+(r.ty=='בית ספר יסודי'?'בבית ספר יסודי':'בתיכון');
@@ -859,7 +859,7 @@ function summary(out){
   }else if(r.ty=='לימודים אחרי התיכון'){
    if(r.kd=='לא למדתי אחרי התיכון')core=G_('לא למד','לא למדה','לא למד/ה')+' אחרי התיכון';
    else {
-    core=G_('למד','למדה','למד/ה')+' '+(r.kd=='תואר ראשון'?'לתואר ראשון':r.kd=='תואר שני ומעלה'?'לתואר שני ומעלה':r.kd=='מכינה'?'במכינה':r.kd=='קורס או הכשרה מקצועית'?'בקורס או בהכשרה מקצועית':r.kd=='תעודה או הנדסאי'?'לימודי תעודה או הנדסאי':'לימודים אחרי התיכון');
+    core=G_('למד','למדה','למד/ה')+' '+(r.kd=='תואר ראשון'?'לתואר ראשון':r.kd=='תואר שני ומעלה'?'לתואר שני ומעלה':r.kd=='מכינה'?'במכינה':r.kd=='קורס או הכשרה מקצועית'?'בקורס או בהכשרה מקצועית':r.kd=='תעודה או הנדסאי'?'לימודי תעודה או הנדסאי':'אחרי התיכון');
     if(r.rl)core+=' ב'+r.rl;
     if(r.nm)core+=' ב'+r.nm;
    }
@@ -990,7 +990,9 @@ function summary(out){
  };
  const familySentences=[];
  if(siblingCount){
-  let t=G_('יש לו','יש לה','יש לנבדק/ת')+' '+siblingCount+' אחים ואחיות';
+  const siblingNumbers={'1':'אח או אחות אחד/ת','2':'שני אחים ואחיות','3':'שלושה אחים ואחיות','4':'ארבעה אחים ואחיות','5':'חמישה אחים ואחיות','6':'שישה אחים ואחיות','7':'שבעה אחים ואחיות','8':'שמונה אחים ואחיות','9':'תשעה אחים ואחיות','10':'עשרה אחים ואחיות'};
+  const siblingPhrase=siblingNumbers[String(Number(siblingCount))]||siblingCount+' אחים ואחיות';
+  let t=G_('יש לו','יש לה','יש לנבדק/ת')+' '+siblingPhrase;
   if(birthOrder){
    const total=Number(siblingCount)+1,order=Number(birthOrder);
    const ordinals={1:['הבכור','הבכורה','הבכור/ה'],2:['השני','השנייה','השני/ה'],3:['השלישי','השלישית','השלישי/ת'],4:['הרביעי','הרביעית','הרביעי/ת'],5:['החמישי','החמישית','החמישי/ת'],6:['השישי','השישית','השישי/ת'],7:['השביעי','השביעית','השביעי/ת'],8:['השמיני','השמינית','השמיני/ת'],9:['התשיעי','התשיעית','התשיעי/ת'],10:['העשירי','העשירית','העשירי/ת']};
