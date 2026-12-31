@@ -919,7 +919,8 @@ test('[quality capture] medication as-needed details remain available when there
   await fields.nth(1).fill('500 מ״ג');
   await fields.nth(2).fill('כאבי ראש');
   await fields.nth(3).fill('2024');
-  await row.locator('.pill[data-v="לפי צורך"]').click();
+  await row.locator('button.pill[data-v="לפי צורך"]').click();
+  await expect(row.locator('.pg input[type="hidden"]')).toHaveValue('לפי צורך');
   const summary = await makeSummary(page);
   await expect(summary).toContainText('נמסר שאין נטילה קבועה של תרופות');
   await expect(summary).toContainText('משכך כאבים');
@@ -946,7 +947,8 @@ test('[quality capture] regular medication details conflict with a negative regu
   await fields.nth(1).fill('10 מ״ג');
   await fields.nth(2).fill('יתר לחץ דם');
   await fields.nth(3).fill('2020');
-  await row.locator('.pill[data-v="קבוע"]').click();
+  await row.locator('button.pill[data-v="קבוע"]').click();
+  await expect(row.locator('.pg input[type="hidden"]')).toHaveValue('קבוע');
   const summary = await makeSummary(page);
   await expect(summary).toContainText('תרופה קבועה');
   await expect(summary).toContainText('יש לברר את הסתירה');
