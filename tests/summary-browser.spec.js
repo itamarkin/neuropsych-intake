@@ -736,10 +736,10 @@ test('[quality capture] household information is retained and its narrative plac
   await openApp(page);
   await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
   await textAnswer(page, 'שם מלא', 'נבדק איכות מגורים');
-  const household = 'מתגורר עם בת זוג ושני ילדים';
+  const household = 'בת זוג ושני ילדים';
   await textAnswer(page, 'מתגורר/ת עם', household);
   const summary = await makeSummary(page);
-  await expect(summary).toContainText(household);
+  await expect(summary).toContainText('מתגורר/ת עם ' + household);
   const record = await captureSummaryQualityCase(page, summary, testInfo, 'household-placement', [], {
     sourceHouseholdAnswer: household,
     answerRetainedSomewhereInSummary: true
@@ -793,4 +793,44 @@ test('[quality capture] contradictory negative family-history choice and free-te
     contradictoryStatementsPresent: contradictionPresent
   });
   expect(contradictionPresent, 'Contradictory family-history inputs should be flagged or resolved, not presented as consistent').toBe(false);
+});
+
+
+test('[quality capture] empty answers do not leak internal values into the summary', async ({ page }, testInfo) => {
+  await openApp(page);
+  await textAnswer(page, 'שם מלא', 'נבדק ללא תשובות');
+  const summary = await makeSummary(page);
+  const text = await summary.innerText();
+  expect(text).not.toMatch(/\b(?:false|true|undefined|null)\b/);
+  expect(text).not.toMatch(/(?:^|[.:]\s)0(?:[.!?,;\s]|$)/m);
+  await captureSummaryQualityCase(page, summary, testInfo, 'empty-no-internal-values', [], {
+    noBooleanOrNullTokens: true,
+    noNumericZeroSentinels: true
+  });
+});
+
+test('[quality capture] a user-entered zero remains a valid answer', async ({ page }, testInfo) => {
+  await openApp(page);
+  await textAnswer(page, 'שם מלא', 'נבדק מספר אחים אפס');
+  await textAnswer(page, 'מספר אחים ואחיות (לא כולל אותך)', '0');
+  const summary = await makeSummary(page);
+  await expect(summary).toContainText('אחים');
+  await expect(summary).toContainText('0');
+  await captureSummaryQualityCase(page, summary, testInfo, 'valid-zero-answer', [], {
+    sourceAnswer: '0',
+    zeroPreserved: true
+  });
+});
+
+test('[quality capture] selected sensory information appears in the narrative background', async ({ page }, testInfo) => {
+  await openApp(page);
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק מידע חושי');
+  await selectChoice(page, 'ראייה, שמיעה ומוטוריקה', 'משקפיים או עדשות');
+  const summary = await makeSummary(page);
+  await expect(summary).toContainText('ראייה, שמיעה ומוטוריקה: משקפיים או עדשות');
+  await captureSummaryQualityCase(page, summary, testInfo, 'sensory-background', [], {
+    selectedSensoryInformation: 'משקפיים או עדשות',
+    includedInNarrative: true
+  });
 });
