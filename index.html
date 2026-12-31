@@ -861,13 +861,13 @@ function summary(out){
    if(r.rl)core+=' בתחום '+r.rl;
    if(r.nm)core+=' ב'+r.nm;
   }else if(r.ty=='שירות צבאי או לאומי'){
-   core=r.kd=='לא שירתתי'?G_('לא שירת','לא שירתה','לא שירת/ה')+' בשירות צבאי או לאומי':G_('שירת','שירתה','שירת/ה')+(r.kd?' בשירות '+r.kd:' בשירות צבאי או לאומי');
+   core=r.kd=='לא שירתתי'?G_('לא שירת','לא שירתה','לא שירת/ה')+' במסגרת שירות צבאי או לאומי':r.kd=='צבאי'?G_('שירת','שירתה','שירת/ה')+' בצה״ל':G_('שירת','שירתה','שירת/ה')+(r.kd=='לאומי או אזרחי'?' בשירות לאומי או אזרחי':r.kd?' במסגרת '+r.kd:' בשירות צבאי או לאומי');
    if(r.nm)core+=' ב'+r.nm;
    if(r.rl)core+=' בתפקיד '+r.rl;
   }else if(r.ty=='עבודה'){
    core=r.kd=='לא עבדתי'?G_('לא עבד','לא עבדה','לא עבד/ה')+' בעבר':G_('עבד','עבדה','עבד/ה')+(r.nm?' ב'+r.nm:'');
    if(r.rl)core+=' בתפקיד '+r.rl;
-   if(r.kd&&r.kd!='לא עבדתי')core+=' בהיקף '+r.kd;
+   if(r.kd&&r.kd!='לא עבדתי')core+=' '+(r.kd=='משרה מלאה'?'במשרה מלאה':r.kd=='משרה חלקית'?'במשרה חלקית':r.kd=='מזדמנת או משמרות'?'בעבודה מזדמנת או במשמרות':r.kd=='עצמאי/ת'?'כעצמאי/ת':'בהיקף '+r.kd);
   }else return '';
   const details=clean((r.cells||[]).slice(3));
   return [when,core].filter(Boolean).join(', ')+(details.length?'. במסגרת זו '+details.join('; '):'');
@@ -987,8 +987,16 @@ function summary(out){
  };
  const familySentences=[];
  if(siblingCount){
-  let t=G_('יש לו','יש לה','יש לו/לה')+' '+siblingCount+' אחים ואחיות';
-  if(birthOrder)t+=', '+G_('והוא','והיא','והנבדק/ת')+' '+birthOrder+' בסדר הלידה';
+  let t=G_('יש לו','יש לה','יש לנבדק/ת')+' '+siblingCount+' אחים ואחיות';
+  if(birthOrder){
+   const total=Number(siblingCount)+1,order=Number(birthOrder);
+   const ordinals={1:['הבכור','הבכורה','הבכור/ה'],2:['השני','השנייה','השני/ה'],3:['השלישי','השלישית','השלישי/ת'],4:['הרביעי','הרביעית','הרביעי/ת'],5:['החמישי','החמישית','החמישי/ת'],6:['השישי','השישית','השישי/ת'],7:['השביעי','השביעית','השביעי/ת'],8:['השמיני','השמינית','השמיני/ת'],9:['התשיעי','התשיעית','התשיעי/ת'],10:['העשירי','העשירית','העשירי/ת']};
+   const totals={1:'אחד',2:'שני',3:'שלושה',4:'ארבעה',5:'חמישה',6:'שישה',7:'שבעה',8:'שמונה',9:'תשעה',10:'עשרה'};
+   if(Number.isInteger(order)&&ordinals[order]&&totals[total]){
+    if(order===1)t+=', '+G_('והוא הבכור במשפחה','והיא הבכורה במשפחה','והנבדק/ת הוא/היא הבכור/ה במשפחה');
+    else t+=', '+G_('והוא','והיא','והנבדק/ת')+' '+ordinals[order][sx=='זכר'?0:sx=='נקבה'?1:2]+' מבין '+totals[total]+' ילדים';
+   }else t+=', '+G_('והוא','והיא','והנבדק/ת')+' '+birthOrder+' בסדר הלידה';
+  }
   familySentences.push(t);
  }
  if(children){
@@ -1007,7 +1015,7 @@ function summary(out){
  NPG('רקע משפחתי ואישי',familySentences);
  const languageSentences=[];
  if(motherTongue)languageSentences.push('שפת האם היא '+motherTongue);
- if(schoolLanguage)languageSentences.push(G_('למד','למדה','למד/ה')+' בבית הספר בשפה '+schoolLanguage);
+ if(schoolLanguage)languageSentences.push('שפת הלימוד בבית הספר הייתה '+schoolLanguage);
  if(hebrewYears)languageSentences.push('משך השהות בארץ וגיל תחילת לימוד העברית: '+hebrewYears);
  if(hebrewSkills.length)languageSentences.push(G_('הוא שולט','היא שולטת','יש שליטה')+' בעברית '+hebrewSkills.map(x=>'ב'+x.name+' ברמה '+x.value).join(', '));
  NPG('רקע לשוני',languageSentences);
