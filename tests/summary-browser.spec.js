@@ -635,8 +635,8 @@ test('[high-completion dummy] proxy report preserves medical, developmental, tim
   await selectChoice(page, 'חיי חברה', 'פעם בשבוע');
   await textAnswer(page, 'שינויים בולטים בתפקוד היומיומי', 'זקוקה ליותר תזכורות ועזרה בניהול התורים.');
   await textAnswer(page, 'רצונות ושאיפות לעתיד', 'לחזור בהדרגה לפעילות עצמאית ולחוג שבועי.');
-  await selectGridRating(page, 'קשיי חשיבה ורגש', 'איבוד חוט המחשבה באמצע שיחה', 'לפעמים', true);
-  await selectGridRating(page, 'תפקוד יומיומי', 'ניהול לוח זמנים ופגישות', 'עזרה חלקית', true);
+  await selectGridRating(page, 'קשב וריכוז', 'איבוד חוט המחשבה באמצע שיחה', 'לפעמים', true);
+  await selectGridRating(page, 'פעולות מורכבות', 'ניהול לוח זמנים ופגישות', 'עזרה חלקית', true);
   const summary = await makeSummary(page);
   await captureSummaryQualityCase(page, summary, testInfo, 'high-completion');
   const headings = await summary.locator(':scope > h3').allTextContents();
