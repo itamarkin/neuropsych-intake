@@ -561,20 +561,20 @@ function arm(b,msg,fn){const t=b.textContent;let on=0,tm,t0=0;b.onclick=()=>{if(
 function start(i){document.body.classList.remove('cv');show(i)}
 function buildCover(){const r=document.getElementById('rm');r.innerHTML='';D.forEach((d,i)=>{{const cd=$('div',{},[$('b',{textContent:(i+1)+(KEY[i]?'★':'')+' '+SHORT[i]}),$('small',{textContent:BR[SHORT[i]]||''})]);cd.style.borderRight='4px solid '+ACC[i];r.append(cd)}});document.getElementById('cnt').textContent=D.length}
 function acc(){form.querySelectorAll('.q.acc').forEach(w=>{const sk=w.querySelector('.skip').checked,n=[...w.querySelectorAll('.row.gi')].filter(r=>r.querySelector('input[type=hidden]').value||r.querySelector('input[type=checkbox]').checked).length,ex=w.querySelector('textarea'),dn=sk||n>0||(ex&&ex.value.trim());w.classList.toggle('done',!!dn);w.querySelector('.cnt').textContent=sk?'✓ ללא קושי':(dn?'✓ '+(n?n+' סומנו':'נכתב'):'')})}
-function reviewFlags(){const a=[],S=l=>sels(l),V=l=>val(qf(l)),has=l=>!!String(V(l)||'').trim(),timeline=tcards().filter(tfull);
- const familyOptions=S('היסטוריה במשפחה (הורים, אחים, ילדים)'),familyDetail=V('משפחה: מי ומתי');
+function reviewFlags(){const a=[],S=l=>sels(l),V=l=>val(qf(l)),R=l=>{const q=qf(l),e=q&&q._e,i=e&&e.querySelector('input,textarea');return i?i.value.trim():''},has=l=>!!String(V(l)||'').trim(),timeline=tcards().filter(tfull);
+ const familyOptions=S('היסטוריה במשפחה (הורים, אחים, ילדים)'),familyDetail=R('משפחה: מי ומתי');
  if(familyOptions.includes('אין אף אחד')&&(familyOptions.length>1||familyDetail))a.push('סומנה האפשרות ״אין אף אחד״ בהיסטוריה המשפחתית, אך נמסר גם מידע על היסטוריה משפחתית. יש לברר את הסתירה.');
  else if(!familyOptions.length&&familyDetail)a.push('נמסר פירוט על ההיסטוריה המשפחתית, אך לא סומנה קטגוריה. כדאי לברר את סוג המידע.');
  const medicalDetailRoutes=[['נוירולוגי','נוירולוגי: פירוט'],['נוירו-התפתחותי','נוירו-התפתחותי: פירוט'],['רפואי כללי','רפואי כללי: פירוט'],['נפשי','נפשי: פירוט']];
  medicalDetailRoutes.forEach(([label,detailLabel])=>{
-  const options=S(label),detail=V(detailLabel);
+  const options=S(label),detail=R(detailLabel);
   if(options.includes('אין אף אחד')&&detail)a.push('סומנה האפשרות ״אין אף אחד״ בתחום '+label+', אך נמסר גם פירוט. יש לברר את הסתירה.');
   else if(!options.length&&detail)a.push('נמסר פירוט בתחום '+label+', אך לא סומנה קטגוריה. כדאי לברר את סוג המידע.');
  });
- const developmentOptions=S('היריון, לידה והתפתחות'),developmentDetail=V('פירוט');
+ const developmentOptions=S('היריון, לידה והתפתחות'),developmentDetail=R('פירוט');
  if(developmentOptions.includes('אין אף אחד')&&developmentDetail)a.push('סומנה האפשרות ״אין אף אחד״ בהיריון, בלידה ובהתפתחות, אך נמסר גם פירוט. יש לברר את הסתירה.');
  else if(developmentOptions.includes('לא יודע/ת')&&developmentDetail)a.push('סומנה תשובת ״לא יודע/ת״ בהיריון, בלידה ובהתפתחות, אך נמסר גם פירוט. כדאי לברר את מקור המידע.');
- const painStatus=S('האם יש כאב מתמשך או חוזר?')[0],painDetails=clean([choiceText('סוג הכאב'),V('פירוט ואיפה בגוף'),S('תדירות')[0],V('רמת כאב טיפוסית (0-10)'),V('רמת כאב בימים הקשים (0-10)'),...S('הכאב משפיע על'),...S('טיפול בכאב')]);
+ const painStatus=S('האם יש כאב מתמשך או חוזר?')[0],painDetails=[choiceText('סוג הכאב'),R('פירוט ואיפה בגוף'),S('תדירות')[0],R('רמת כאב טיפוסית (0-10)'),R('רמת כאב בימים הקשים (0-10)'),...S('הכאב משפיע על'),...S('טיפול בכאב')].filter(v=>v!==undefined&&v!==null&&String(v).trim());
  if(painStatus==='לא'&&painDetails.length)a.push('נמסר שאין כאב מתמשך או חוזר, אך נמסרו גם פרטי כאב או טיפול. יש לברר את הסתירה.');
  else if(!painStatus&&painDetails.length)a.push('נמסרו פרטים על כאב, אך לא צוין אם יש כאב מתמשך או חוזר. כדאי לברר.');
  const therapy=S('טיפול נפשי').some(x=>x!='לא');if(therapy&&!has('טיפול: מתי ופירוט'))a.push('סומן טיפול נפשי, אך לא צוין מתי או פירוט. כדאי להשלים אם המידע זמין.');
@@ -790,7 +790,7 @@ function summary(out){
   endSentence=v=>{const t=String(v||'').trim();return t?(/[.!?…]$/.test(t)?t:t+'.'):''},
   joined=a=>clean(a).map(endSentence).join(' ');
  const NP=(label,parts)=>{const t=joined(parts);if(!t)return;const p=$('p',{className:'narrative'});if(label)p.append($('strong',{textContent:label+': '}));p.append(document.createTextNode(t));box.append(p)};
- const F=l=>V(l),C=l=>S(l);
+ const F=l=>V(l),C=l=>S(l),rawF=l=>{const q=qf(l),e=q&&q._e,i=e&&e.querySelector('input,textarea');return i?i.value.trim():''};
  const choiceText=l=>{
   const q=qf(l);if(!q||hid(q))return '';
   const ins=[...q._e.querySelectorAll('input[type=checkbox],input[type=radio]')],tx=[...q._e.querySelectorAll('input[type=text]')];
@@ -833,13 +833,13 @@ function summary(out){
   (oa&&r.a&&r.a<oa&&(r.b||r.a)<oa?PRE:POST).push(t)
  });
  const medicalDetails=MEDY.map(l=>{
-  const detail=F(l+': פירוט');
+  const detail=rawF(l+': פירוט');
   return detail?l+': '+detail:'';
  }).filter(Boolean);
  const medicalBefore=MC.filter(m=>oa&&m.n&&m.n<oa),
   medicalAtOrAfter=MC.filter(m=>oa&&m.n&&m.n>=oa),
   medicalUndated=MC.filter(m=>!m.n||(!oa&&m.n));
- const devChoice=choiceText('היריון, לידה והתפתחות'),devDetail=F('פירוט'),devParts=[];
+ const devChoice=choiceText('היריון, לידה והתפתחות'),devDetail=rawF('פירוט'),devParts=[];
  if(devChoice==='אין אף אחד'&&!devDetail)devParts.push('לא דווח על קשיים או אירועים חריגים בהיריון, בלידה או בהתפתחות המוקדמת');
  else if(devChoice==='לא יודע/ת'&&!devDetail)devParts.push('הפרטים על ההיריון, הלידה וההתפתחות המוקדמת אינם ידועים');
  else if(devChoice&&devChoice!=='אין אף אחד'&&devChoice!=='לא יודע/ת')devParts.push('נמסר על '+devChoice);
@@ -855,7 +855,7 @@ function summary(out){
  const hebrewYears=F('שנים בארץ וגיל תחילת עברית');
  const hebrewSkills=['דיבור','קריאה','כתיבה'].map(k=>({name:k,value:choiceText('שליטה בעברית: '+k)})).filter(x=>x.value);
  const criminalDetails=clean([C('רקע פלילי').length&&choiceText('רקע פלילי'),F('פירוט (רקע פלילי)')]);
- const familyOptions=C('היסטוריה במשפחה (הורים, אחים, ילדים)'),familyDetail=F('משפחה: מי ומתי');
+ const familyOptions=C('היסטוריה במשפחה (הורים, אחים, ילדים)'),familyDetail=rawF('משפחה: מי ומתי');
  const familyPositiveOptions=familyOptions.filter(x=>x!=='אין אף אחד');
  const familyHistory=clean([
   familyPositiveOptions.length?familyPositiveOptions.join(', '):(familyOptions.includes('אין אף אחד')&&!familyDetail?'לא דווח על היסטוריה רפואית או נפשית במשפחה':''),
@@ -985,10 +985,10 @@ function summary(out){
   coping=C('מה עוזר להתמודד?').length&&'דרכי ההתמודדות שצוינו: '+choiceText('מה עוזר להתמודד?');
  const painStatus=C('האם יש כאב מתמשך או חוזר?')[0],painDetails=clean([
   choiceText('סוג הכאב')&&'סוג הכאב: '+choiceText('סוג הכאב'),
-  F('פירוט ואיפה בגוף'),
+  rawF('פירוט ואיפה בגוף'),
   C('תדירות')[0]&&'תדירות: '+C('תדירות')[0],
-  F('רמת כאב טיפוסית (0-10)')&&'עוצמת הכאב הטיפוסית: '+F('רמת כאב טיפוסית (0-10)')+'/10',
-  F('רמת כאב בימים הקשים (0-10)')&&'עוצמת הכאב בימים הקשים: '+F('רמת כאב בימים הקשים (0-10)')+'/10',
+  rawF('רמת כאב טיפוסית (0-10)')&&'עוצמת הכאב הטיפוסית: '+rawF('רמת כאב טיפוסית (0-10)')+'/10',
+  rawF('רמת כאב בימים הקשים (0-10)')&&'עוצמת הכאב בימים הקשים: '+rawF('רמת כאב בימים הקשים (0-10)')+'/10',
   choiceText('הכאב משפיע על')&&'השפעת הכאב: '+choiceText('הכאב משפיע על'),
   choiceText('טיפול בכאב')&&'טיפול בכאב: '+choiceText('טיפול בכאב')
  ]),pain=clean([
