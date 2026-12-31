@@ -813,66 +813,72 @@ function summary(out){
  else if(devChoice==='לא יודע/ת')devParts.push('הפרטים על ההיריון, הלידה וההתפתחות המוקדמת אינם ידועים');
  else if(devChoice)devParts.push('נמסר על '+devChoice);
  if(devDetail)devParts.push(devDetail);
- const siblings=clean([
-  F('מספר אחים ואחיות (לא כולל אותך)')&&'מספר אחים ואחיות: '+F('מספר אחים ואחיות (לא כולל אותך)')+(F('במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)')?', מקום '+F('במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)')+' בסדר הלידה':''),
-  kidsText()&&'ילדים: '+kidsText(),
-  F('תעסוקת האב')&&'עיסוק האב: '+F('תעסוקת האב'),
-  F('תעסוקת האם')&&'עיסוק האם: '+F('תעסוקת האם')
- ]);
- const personalDetails=clean([
-  F('שנת נישואים')&&'שנת נישואים: '+F('שנת נישואים'),
-  F('שנת גירושים')&&'שנת גירושים: '+F('שנת גירושים'),
-  C('יד דומיננטית').length&&'יד דומיננטית: '+choiceText('יד דומיננטית')
- ]);
- const languageDetails=clean([
-  C('שפת אם').length&&'שפת אם: '+choiceText('שפת אם'),
-  F('באיזו שפה למדת בבית הספר? (למשל עברית, רוסית, ערבית, אנגלית)')&&'שפת הלימוד בבית הספר: '+F('באיזו שפה למדת בבית הספר? (למשל עברית, רוסית, ערבית, אנגלית)'),
-  F('שנים בארץ וגיל תחילת עברית')&&'משך השהות בארץ וגיל תחילת לימוד העברית: '+F('שנים בארץ וגיל תחילת עברית'),
-  ...['דיבור','קריאה','כתיבה'].map(k=>C('שליטה בעברית: '+k).length&&'שליטה בעברית ב'+k+': '+choiceText('שליטה בעברית: '+k))
- ]);
- const criminalDetails=clean([
-  C('רקע פלילי').length&&'רקע פלילי: '+choiceText('רקע פלילי'),
-  F('פירוט (רקע פלילי)')
- ]);
+ const siblingCount=F('מספר אחים ואחיות (לא כולל אותך)');
+ const birthOrder=F('במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)');
+ const children=kidsText();
+ const fatherWork=F('תעסוקת האב'),motherWork=F('תעסוקת האם');
+ const marriageYear=F('שנת נישואים'),divorceYear=F('שנת גירושים');
+ const dominantHand=choiceText('יד דומיננטית');
+ const motherTongue=choiceText('שפת אם');
+ const schoolLanguage=F('באיזו שפה למדת בבית הספר? (למשל עברית, רוסית, ערבית, אנגלית)');
+ const hebrewYears=F('שנים בארץ וגיל תחילת עברית');
+ const hebrewSkills=['דיבור','קריאה','כתיבה'].map(k=>({name:k,value:choiceText('שליטה בעברית: '+k)})).filter(x=>x.value);
+ const criminalDetails=clean([C('רקע פלילי').length&&choiceText('רקע פלילי'),F('פירוט (רקע פלילי)')]);
  const familyHistory=clean([
-  C('היסטוריה במשפחה (הורים, אחים, ילדים)').includes('אין אף אחד')?'לא דווח על היסטוריה רפואית או נפשית במשפחה':choiceText('היסטוריה במשפחה (הורים, אחים, ילדים)')&&'היסטוריה רפואית או נפשית במשפחה: '+choiceText('היסטוריה במשפחה (הורים, אחים, ילדים)'),
+  C('היסטוריה במשפחה (הורים, אחים, ילדים)').includes('אין אף אחד')?'לא דווח על היסטוריה רפואית או נפשית במשפחה':choiceText('היסטוריה במשפחה (הורים, אחים, ילדים)'),
   F('משפחה: מי ומתי')
  ]);
- const eduRows=life.filter(r=>['בית ספר יסודי','תיכון','לימודים אחרי התיכון'].includes(r.ty)),
-  edu=eduRows.map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):'')),
-  eduTop=eduRows.filter(r=>r.ty=='לימודים אחרי התיכון').slice(-1)[0]||eduRows.slice(-1)[0],
-  eduSnapshot=eduTop?dateText(eduTop)+(eduTop.kd||eduTop.ty):'';
+ const eduRows=life.filter(r=>['בית ספר יסודי','תיכון','לימודים אחרי התיכון'].includes(r.ty));
+ const edu=eduRows.map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
+ const eduTop=eduRows.filter(r=>r.ty=='לימודים אחרי התיכון').slice(-1)[0]||eduRows.slice(-1)[0];
+ const eduSnapshot=eduTop?dateText(eduTop)+(eduTop.kd||eduTop.ty):'';
  const acad=clean([
-  C('בגרות').length&&'תעודת בגרות: '+choiceText('בגרות'),
-  F('ממוצע בגרות')&&'ממוצע בגרות: '+F('ממוצע בגרות'),
-  C('התאמות בבחינות או בלימודים').length&&'התאמות: '+choiceText('התאמות בבחינות או בלימודים'),
-  C('באילו מסגרות היו ההתאמות?').length&&'ההתאמות ניתנו ב'+choiceText('באילו מסגרות היו ההתאמות?'),
-  F('ציון פסיכומטרי')&&'ציון פסיכומטרי: '+F('ציון פסיכומטרי'),
-  C('פסיכומטרי').length&&'פסיכומטרי: '+choiceText('פסיכומטרי')
+  C('בגרות').length&&'תעודת הבגרות: '+choiceText('בגרות'),
+  F('ממוצע בגרות')&&'ממוצע הבגרות: '+F('ממוצע בגרות'),
+  C('התאמות בבחינות או בלימודים').length&&'התאמות: '+choiceText('התאמות בבחינות או בלימודים')+(C('באילו מסגרות היו ההתאמות?').length?' במסגרת '+choiceText('באילו מסגרות היו ההתאמות?'):''),
+  F('ציון פסיכומטרי')&&'ציון הפסיכומטרי: '+F('ציון פסיכומטרי'),
+  C('פסיכומטרי').length&&'מבחן פסיכומטרי: '+choiceText('פסיכומטרי')
  ]);
- const service=life.filter(r=>r.ty=='שירות צבאי או לאומי').map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
- const jobs=life.filter(r=>r.ty=='עבודה').map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
+ const serviceRows=life.filter(r=>r.ty=='שירות צבאי או לאומי');
+ const service=serviceRows.map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
+ const jobRows=life.filter(r=>r.ty=='עבודה');
+ const jobs=jobRows.map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
  const events=life.filter(r=>['אירוע משמעותי','תקופה אחרת'].includes(r.ty));
  const injuryEvents=events.filter(r=>r.ty=='אירוע משמעותי'&&/לחימה|תאונה או חבלת ראש|מחלה או אשפוז|פגיעה או אלימות/.test([r.kd,r.nm,detailText(r)].join(' ')));
  const injuryBrief=injuryEvents.map(r=>dateText(r)+(r.kd||'אירוע משמעותי')+(r.nm?': '+r.nm:'')).filter(Boolean);
  const otherEvents=events.filter(r=>!injuryEvents.includes(r)).map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
- const WK=tcards().filter(o=>tfull(o)&&o.ty=='עבודה'&&!/^לא /.test(o.kd)).sort((a,b)=>(+a.y1||0)-(+b.y1||0)),lw=WK[WK.length-1],st=C('מצב תעסוקתי כיום')[0],WT=[];
- if(lw){
-  const yy=yfmt(lw,TT['עבודה']),wh=J(lw.rl&&'כ'+lw.rl,lw.nm&&'ב'+lw.nm).replace(', ',' ')+(/^משרה|^עצמאי/.test(lw.kd||'')?', '+lw.kd:'');
-  WT.push((lw.now?G_('עובד','עובדת','עובד/ת'):G_('עבד','עבדה','עבד/ה'))+(wh?' '+wh:'')+(yy?' ('+yy+')':''))
- }
- if(!(lw&&lw.now)&&st){
-  const nw=F('אם לא עובד/ת: ממתי ומדוע');
-  WT.push(st=='לא עובד/ת'?'כיום לא '+G_('עובד','עובדת','עובד/ת')+(nw?' ('+nw+')':''):st=='פנסיונר/ית'?'כיום '+G_('פנסיונר','פנסיונרית','פנסיונר/ית'):st=='סטודנט/ית'?'כיום '+G_('סטודנט','סטודנטית','סטודנט/ית'):'')
- }
- const priorTreatment=clean([
-  C('הפרעת אכילה (אנורקסיה, בולימיה, אכילה בולמוסית או כל הפרעת אכילה אחרת)')[0]=='בעבר'&&'הפרעת אכילה בעבר'+(F('הפרעת אכילה: מאיזו שנה, ופירוט אם רוצים')?': '+F('הפרעת אכילה: מאיזו שנה, ופירוט אם רוצים'):''),
-  C('טיפול נפשי')[0]=='בעבר'&&'טיפול נפשי בעבר'+(C('סוג הטיפול').length?': '+choiceText('סוג הטיפול'):'')+(F('טיפול: מתי ופירוט')?'; '+F('טיפול: מתי ופירוט'):'')
- ]);
- const currentTreatment=clean([
-  C('הפרעת אכילה (אנורקסיה, בולימיה, אכילה בולמוסית או כל הפרעת אכילה אחרת)')[0]=='כיום'&&'הפרעת אכילה כיום'+(F('הפרעת אכילה: מאיזו שנה, ופירוט אם רוצים')?': '+F('הפרעת אכילה: מאיזו שנה, ופירוט אם רוצים'):''),
-  C('טיפול נפשי')[0]=='כיום'&&'טיפול נפשי כיום'+(C('סוג הטיפול').length?': '+choiceText('סוג הטיפול'):'')+(F('טיפול: מתי ופירוט')?'; '+F('טיפול: מתי ופירוט'):'')
- ]);
+ const lifeNarrative=r=>{
+  const period=String(r.cells&&r.cells[0]||'').trim();
+  const when=period?'בתקופה '+period.replace(/\s*—\s*/,' עד '):'';
+  let core='';
+  if(r.ty=='בית ספר יסודי'||r.ty=='תיכון'){
+   core=G_('למד','למדה','למד/ה')+' '+(r.ty=='בית ספר יסודי'?'בבית ספר יסודי':'בתיכון');
+   if(r.nm)core+=' ב'+r.nm;
+   if(r.kd)core+=', במסגרת '+r.kd;
+   if(r.rl)core+=', במגמת '+r.rl;
+  }else if(r.ty=='לימודים אחרי התיכון'){
+   core=G_('למד','למדה','למד/ה')+' '+(r.kd=='תואר ראשון'?'לתואר ראשון':r.kd=='תואר שני ומעלה'?'לתואר שני ומעלה':r.kd=='מכינה'?'במכינה':r.kd=='קורס או הכשרה מקצועית'?'בקורס או בהכשרה מקצועית':r.kd=='תעודה או הנדסאי'?'לימודי תעודה או הנדסאי':'לימודים אחרי התיכון');
+   if(r.rl)core+=' בתחום '+r.rl;
+   if(r.nm)core+=' ב'+r.nm;
+  }else if(r.ty=='שירות צבאי או לאומי'){
+   core=r.kd=='לא שירתתי'?G_('לא שירת','לא שירתה','לא שירת/ה')+' בשירות צבאי או לאומי':G_('שירת','שירתה','שירת/ה')+(r.kd?' בשירות '+r.kd:' בשירות צבאי או לאומי');
+   if(r.nm)core+=' ב'+r.nm;
+   if(r.rl)core+=' בתפקיד '+r.rl;
+  }else if(r.ty=='עבודה'){
+   core=r.kd=='לא עבדתי'?G_('לא עבד','לא עבדה','לא עבד/ה')+' בעבר':G_('עבד','עבדה','עבד/ה')+(r.nm?' ב'+r.nm:'');
+   if(r.rl)core+=' בתפקיד '+r.rl;
+   if(r.kd&&r.kd!='לא עבדתי')core+=' בהיקף '+r.kd;
+  }else return '';
+  const details=clean((r.cells||[]).slice(3));
+  return [when,core].filter(Boolean).join(', ')+(details.length?'. במסגרת זו '+details.join('; '):'');
+ };
+ const lifeSentences=[...eduRows,...serviceRows,...jobRows].sort((a,b)=>(a.a||0)-(b.a||0)||a.i-b.i).map(lifeNarrative).filter(Boolean);
+ const otherEventSentences=events.filter(r=>!injuryEvents.includes(r)).map(r=>{
+  const period=String(r.cells&&r.cells[0]||'').trim();
+  const what=clean([r.kd,r.nm]).join(': ');
+  const details=clean((r.cells||[]).slice(3));
+  return (period?'בתקופה '+period+' ':'')+(r.ty=='אירוע משמעותי'?'התרחש אירוע משמעותי':'תוארה תקופה')+(what?' — '+what:'')+(details.length?'. פרטים נוספים: '+details.join('; '):'');
+ });
  const previousAssessments=clean([C('אבחונים קודמים').length&&choiceText('אבחונים קודמים'),F('אבחונים: שנה וממצאים עיקריים')]);
  const gridRows=q=>[...q._e.querySelectorAll('.row.gi')].map(r=>({n:r.dataset.n,v:r.querySelector('input[type=hidden]')?.value||'',w:!!r.querySelector('input[type=checkbox]')?.checked,h:r.querySelector('input[type=text]')?.value?.trim()||''}));
  const gridText=q=>{
@@ -972,42 +978,48 @@ function summary(out){
  H('פסקת פתיחה');NP('',opening);
 
  H('רקע אישי, התפתחותי ומשפחתי');
- const NPG=(label,parts)=>{
-  const naturalFact=value=>{
-   let x=String(value||'').trim().replace(/[.!?…]+$/,'');
-   let m=x.match(/^מספר אחים ואחיות: (.+?)(?:, מקום (.+?) בסדר הלידה)?$/);
-   if(m)return 'יש לו '+m[1]+' אחים ואחיות'+(m[2]?', והוא '+m[2]+' בסדר הלידה':'');
-   m=x.match(/^עיסוק האב: (.+)$/);if(m)return 'אביו '+m[1];
-   m=x.match(/^עיסוק האם: (.+)$/);if(m)return 'אמו '+m[1];
-   m=x.match(/^שנת נישואים: (.+)$/);if(m)return 'נישא בשנת '+m[1];
-   m=x.match(/^שנת גירושים: (.+)$/);if(m)return 'התגרש בשנת '+m[1];
-   m=x.match(/^יד דומיננטית: (.+)$/);if(m)return 'ידו הדומיננטית היא '+m[1];
-   m=x.match(/^שפת אם: (.+)$/);if(m)return 'שפת האם היא '+m[1];
-   m=x.match(/^שפת הלימוד בבית הספר: (.+)$/);if(m)return 'למד בבית הספר ב'+m[1];
-   m=x.match(/^משך השהות בארץ וגיל תחילת לימוד העברית: (.+)$/);if(m)return 'משך שהותו בארץ וגיל תחילת לימוד העברית: '+m[1];
-   m=x.match(/^שליטה בעברית ב(דיבור|קריאה|כתיבה): (.+)$/);if(m)return 'שליטתו בעברית ב'+m[1]+' היא '+m[2];
-   m=x.match(/^תעודת בגרות: (.+)$/);if(m)return 'תעודת בגרות: '+m[1];
-   return x;
-  };
-  const t=clean(parts).map(naturalFact).filter(Boolean).join('; ');
-  if(!t)return;
+ const NPG=(label,sentences)=>{
+  const text=clean(sentences).map(x=>String(x).trim()).filter(Boolean).map(x=>/[.!?…]$/.test(x)?x:x+'.').join(' ');
+  if(!text)return;
   const p=$('p',{className:'narrative'});
   if(label)p.append($('strong',{textContent:label+': '}));
-  p.append(document.createTextNode(t+'.'));box.append(p)
+  p.append(document.createTextNode(text));box.append(p);
  };
- // שדות משלימים מוצגים יחד באותה פסקה, ולא כשורת פסקה נפרדת לכל קבוצת שדות.
- NPG('רקע משפחתי ואישי',[...siblings,...personalDetails]);
- if(languageDetails.length)NPG('רקע לשוני',languageDetails);
- if(criminalDetails.length)NPG('מידע נוסף שנמסר',criminalDetails);
+ const familySentences=[];
+ if(siblingCount){
+  let t=G_('יש לו','יש לה','יש לו/לה')+' '+siblingCount+' אחים ואחיות';
+  if(birthOrder)t+=', '+G_('והוא','והיא','והנבדק/ת')+' '+birthOrder+' בסדר הלידה';
+  familySentences.push(t);
+ }
+ if(children){
+  if(children=='אין ילדים')familySentences.push(G_('אין לו','אין לה','אין לנבדק/ת')+' ילדים');
+  else {
+   const childText=children.replace(/^(\d+)(\s+\(.*\))?$/,'$1 ילדים$2');
+   familySentences.push(G_('יש לו','יש לה','יש לנבדק/ת')+' '+childText);
+  }
+ }
+ if(fatherWork&&motherWork)familySentences.push('עיסוק האב הוא '+fatherWork+', ועיסוק האם הוא '+motherWork);
+ else if(fatherWork)familySentences.push('עיסוק האב הוא '+fatherWork);
+ else if(motherWork)familySentences.push('עיסוק האם הוא '+motherWork);
+ if(marriageYear)familySentences.push(G_('נישא','נישאה','הנבדק/ת נישא/ה')+' בשנת '+marriageYear);
+ if(divorceYear)familySentences.push(G_('התגרש','התגרשה','הנבדק/ת התגרש/ה')+' בשנת '+divorceYear);
+ if(dominantHand)familySentences.push(G_('ידו הדומיננטית','ידה הדומיננטית','היד הדומיננטית')+' היא '+dominantHand);
+ NPG('רקע משפחתי ואישי',familySentences);
+ const languageSentences=[];
+ if(motherTongue)languageSentences.push('שפת האם היא '+motherTongue);
+ if(schoolLanguage)languageSentences.push(G_('למד','למדה','למד/ה')+' בבית הספר בשפה '+schoolLanguage);
+ if(hebrewYears)languageSentences.push('משך השהות בארץ וגיל תחילת לימוד העברית: '+hebrewYears);
+ if(hebrewSkills.length)languageSentences.push(G_('הוא שולט','היא שולטת','יש שליטה')+' בעברית '+hebrewSkills.map(x=>'ב'+x.name+' ברמה '+x.value).join(', '));
+ NPG('רקע לשוני',languageSentences);
+ if(criminalDetails.length)NPG('מידע נוסף שנמסר',criminalDetails.map(x=>'רקע פלילי: '+x));
  if(devParts.length)NPG('התפתחות מוקדמת',devParts);
  if(familyHistory.length)NPG('רקע רפואי ונפשי במשפחה',familyHistory);
- NPG('השכלה, שירות ותעסוקה',[...edu,...acad,...service,...jobs]);
- if(otherEvents.length)NPG('אירועים ותקופות משמעותיים נוספים',otherEvents);
+ NPG('השכלה, שירות ותעסוקה',[...lifeSentences,...acad]);
+ if(otherEventSentences.length)NPG('אירועים ותקופות משמעותיים נוספים',otherEventSentences);
  if(notesAt(4).length)NP('הערה נוספת במסלול החיים',notesAt(4));
  if(PRE.length)NP('קשיים שתוארו במסלול החיים לפני מועד תחילת הקשיים הנוכחיים',PRE);
  if(medicalBefore.length)NP('מצבים רפואיים שצוינו לפני מועד תחילת הקשיים',medicalBefore.map(m=>m.a+' — '+m.t+(m.y?' ('+m.y+')':'')));
  if(priorTreatment.length)NP('טיפולים קודמים',priorTreatment);
-
  H('אירוע הפגיעה ומהלכה עד היום');
  const onset=clean([
   C('מתי התחילו הקשיים שבגללם פנית לאבחון?').length&&'מועד תחילת הקשיים: '+choiceText('מתי התחילו הקשיים שבגללם פנית לאבחון?'),
