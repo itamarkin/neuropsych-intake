@@ -833,7 +833,7 @@ test('[quality capture] selected sensory information appears in the narrative ba
   await textAnswer(page, 'שם מלא', 'נבדק מידע חושי');
   await selectChoice(page, 'ראייה, שמיעה ומוטוריקה', 'משקפיים או עדשות');
   const summary = await makeSummary(page);
-  await expect(summary).toContainText('ראייה, שמיעה ומוטוריקה: משקפיים או עדשות');
+  await expect(summary).toContainText('רקע חושי ומוטורי: משקפיים או עדשות');
   await captureSummaryQualityCase(page, summary, testInfo, 'sensory-background', [], {
     selectedSensoryInformation: 'משקפיים או עדשות',
     includedInNarrative: true
