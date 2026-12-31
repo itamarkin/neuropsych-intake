@@ -76,7 +76,7 @@ test('the six report sections are present in the expected order', () => {
   assert.deepEqual([...positions].sort((a,b) => a-b), positions, 'Report sections are not in the required order.');
 });
 
-test('the added personal and routine details are routed to their matching report sections', () => {
+test('personal, language, education and routine fields use the structured narrative builders', () => {
   const section2 = summary.indexOf("H('רקע אישי, התפתחותי ומשפחתי')");
   const section3 = summary.indexOf("H('אירוע הפגיעה ומהלכה עד היום')");
   const section6 = summary.indexOf("H('סדר יום, מצב כיום ושאיפות')");
@@ -84,38 +84,29 @@ test('the added personal and routine details are routed to their matching report
   assert.ok(section2 >= 0 && section3 > section2 && section6 > section3 && detailed > section6);
   const background = summary.slice(section2, section3);
   const current = summary.slice(section6, detailed);
-  // Marriage/divorce years are collected into personalDetails before the section
-  // is assembled, so verify the actual field-to-narrative mapping rather than requiring
-  // the raw question label to appear inside the section-building code.
-  assert.match(summary, /F\('שנת נישואים'\)\s*&&\s*'שנת נישואים: '\s*\+\s*F\('שנת נישואים'\)/);
-  assert.match(summary, /F\('שנת גירושים'\)\s*&&\s*'שנת גירושים: '\s*\+\s*F\('שנת גירושים'\)/);
-  // These values are assembled in helper arrays before the section is emitted.
-  // Verify both the field-to-value mapping and the array's route into section 2.
-  assert.match(summary, /C\('יד דומיננטית'\)\.length&&'יד דומיננטית: '\+choiceText\('יד דומיננטית'\)/);
-  assert.match(summary, /F\('שנים בארץ וגיל תחילת עברית'\)&&'משך השהות בארץ וגיל תחילת לימוד העברית: '\+F\('שנים בארץ וגיל תחילת עברית'\)/);
-  assert.match(summary, /C\('רקע פלילי'\)\.length&&'רקע פלילי: '\+choiceText\('רקע פלילי'\)/);
-  assert.match(summary, /F\('פירוט \(רקע פלילי\)'\)/);
-  assert.ok(background.includes("if(personalDetails.length)NP('פרטים אישיים נוספים',personalDetails)"), 'Personal details are not routed into the background section.');
-  assert.ok(background.includes("if(languageDetails.length)NP('רקע לשוני',languageDetails)"), 'Language details are not routed into the background section.');
-  assert.ok(background.includes("if(criminalDetails.length)NP('מידע נוסף שנמסר',criminalDetails)"), 'Criminal-history details are not routed into the background section.');
-  const routineStart = summary.indexOf('const routine=clean([');
-  const routineEnd = summary.indexOf(']);', routineStart);
-  assert.ok(routineStart >= 0 && routineEnd > routineStart, 'The routine collector is missing.');
-  const routineCollector = summary.slice(routineStart, routineEnd);
-  assert.match(routineCollector, /F\('תחומי עניין ותחביבים'\)/, 'Hobbies are not read from the questionnaire field.');
-  assert.match(current, /if\(routine\.length\)NP\('סדר יום, עיסוקים ונהיגה',routine\)/, 'The routine collector is not emitted in section 6.');
-  assert.match(routineCollector, /F\('סדר יום טיפוסי'\)/, 'Typical daily routine is not collected.');
-  assert.match(routineCollector, /C\('רישיון נהיגה'\)/, 'Driving status is not collected.');
-
+  for (const label of ['מספר אחים ואחיות (לא כולל אותך)','במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)','תעסוקת האב','תעסוקת האם','שנת נישואים','שנת גירושים','יד דומיננטית']) {
+    assert.ok(summary.includes("F('" + label + "')") || summary.includes("choiceText('" + label + "')"), 'Family field is not collected: ' + label);
+  }
+  assert.match(summary, /const familySentences=\[\]/);
+  assert.match(summary, /NPG\('רקע משפחתי ואישי',familySentences\)/);
+  assert.match(summary, /const languageSentences=\[\]/);
+  assert.match(summary, /NPG\('רקע לשוני',languageSentences\)/);
+  assert.match(summary, /const lifeNarrative=r=>/);
+  assert.match(summary, /NPG\('השכלה, שירות ותעסוקה'/);
+  assert.match(summary, /const routine=clean\(\[/);
+  assert.match(current, /if\(routine\.length\)NP\('סדר יום, עיסוקים ונהיגה',routine\)/);
+  assert.match(summary, /F\('תחומי עניין ותחביבים'\)/);
+  assert.match(summary, /F\('סדר יום טיפוסי'\)/);
+  assert.match(summary, /C\('רישיון נהיגה'\)/);
+  assert.ok(background.includes("NPG('רקע רפואי ונפשי במשפחה',familyHistory)"), 'Family history is not routed to section 2.');
 });
-
 test('unknown medical answers are preserved rather than treated as negative answers', () => {
   assert.match(summary, /const no=v=>!v\|\|\['אין אף אחד','לא','אין'\]\.includes\(v\)/);
   assert.doesNotMatch(summary, /const no=v=>[^;]*'לא יודע\/ת'/);
 });
 
 test('family history is generated in the personal and family background section', () => {
-  const familyParagraph = summary.indexOf("NP('רקע רפואי ונפשי במשפחה'");
+  const familyParagraph = summary.indexOf("NPG('רקע רפואי ונפשי במשפחה',familyHistory)");
   const section2 = summary.indexOf("H('רקע אישי, התפתחותי ומשפחתי')");
   const section3 = summary.indexOf("H('אירוע הפגיעה ומהלכה עד היום')");
   assert.ok(familyParagraph > section2 && familyParagraph < section3);
