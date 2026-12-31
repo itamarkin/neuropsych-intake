@@ -556,6 +556,12 @@ function acc(){form.querySelectorAll('.q.acc').forEach(w=>{const sk=w.querySelec
 function reviewFlags(){const a=[],S=l=>sels(l),V=l=>val(qf(l)),has=l=>!!String(V(l)||'').trim(),timeline=tcards().filter(tfull);
  const therapy=S('טיפול נפשי').some(x=>x!='לא');if(therapy&&!has('טיפול: מתי ופירוט'))a.push('סומן טיפול נפשי, אך לא צוין מתי או פירוט. כדאי להשלים אם המידע זמין.');
  const eating=S('הפרעת אכילה (אנורקסיה, בולימיה, אכילה בולמוסית או כל הפרעת אכילה אחרת)').some(x=>x!='לא');if(eating&&!has('הפרעת אכילה: מאיזו שנה, ופירוט אם רוצים'))a.push('סומנה הפרעת אכילה, אך לא צוינה תקופה או הערה נוספת.');
+ const therapyStatus=S('טיפול נפשי')[0]||'',therapyTypes=S('סוג הטיפול'),therapyDetail=V('טיפול: מתי ופירוט');
+ if(therapyStatus==='לא'&&(therapyTypes.length||therapyDetail))a.push('סומן שאין טיפול נפשי, אך נמסר גם סוג טיפול או פירוט. כדאי לברר את הסתירה.');
+ else if(!therapyStatus&&(therapyTypes.length||therapyDetail))a.push('נמסר סוג טיפול נפשי או פירוט, אך לא צוין אם הטיפול היה בעבר או מתקיים כיום.');
+ const eatingStatus=S('הפרעת אכילה (אנורקסיה, בולימיה, אכילה בולמוסית או כל הפרעת אכילה אחרת)')[0]||'',eatingDetail=V('הפרעת אכילה: מאיזו שנה, ופירוט אם רוצים');
+ if(eatingStatus==='לא'&&eatingDetail)a.push('סומנה תשובה שלילית לגבי הפרעת אכילה, אך נמסר גם פירוט. כדאי לברר את הסתירה.');
+ else if(!eatingStatus&&eatingDetail)a.push('נמסר פירוט על הפרעת אכילה, אך לא צוין אם היא בעבר או כיום.');
  const dx=S('אבחונים קודמים').filter(x=>x!='לא');if(dx.length&&!has('אבחונים: שנה וממצאים עיקריים'))a.push('סומנו אבחונים קודמים, אך חסרים השנה או הממצאים העיקריים.');
  const adj=S('התאמות בבחינות או בלימודים').filter(x=>x!='לא'),frames=S('באילו מסגרות היו ההתאמות?').filter(x=>x!='לא');if(adj.length&&!frames.length)a.push('דווחו התאמות, אך לא צוינה המסגרת שבה ניתנו.');if(adj.length&&!timeline.some(o=>['בית ספר יסודי','תיכון','לימודים אחרי התיכון'].includes(o.ty)))a.push('דווחו התאמות בלימודים, אך לא מופיעה תחנת לימודים בציר הזמן. כדאי לוודא שהמידע מתאר את אותה תקופה.');
  const work=timeline.filter(o=>o.ty=='עבודה'),study=timeline.filter(o=>o.ty=='לימודים אחרי התיכון');if(work.some(o=>o.kd=='לא עבדתי')&&work.some(o=>o.kd!='לא עבדתי'))a.push('בציר הזמן סומנה גם תקופה של ״לא עבדתי״ וגם תקופת עבודה. כדאי לבדוק אם הכרטיסים מתארים תקופות שונות או שיש כאן סתירה.');if(S('מצב תעסוקתי כיום').includes('עובד/ת')&&!work.some(o=>o.now||o.en=='עדיין עובד/ת'))a.push('סומן מצב תעסוקתי נוכחי של עבודה, אך לא מופיעה עבודה נוכחית בציר הזמן.');if(S('מצב תעסוקתי כיום').includes('סטודנט/ית')&&!study.some(o=>o.now||o.en=='עדיין לומד/ת'))a.push('סומן מצב של לימודים כיום, אך לא מופיעה תחנת לימודים נוכחית בציר הזמן.');if(S('פסיכומטרי').includes('לא נבחנתי')&&has('ציון פסיכומטרי'))a.push('סומן שלא נבחנת בבחינה הפסיכומטרית, אך הוזן ציון.');
@@ -884,6 +890,37 @@ function summary(out){
   return (period?'בתקופה '+period+' ':'')+(r.ty=='אירוע משמעותי'?'התרחש אירוע משמעותי':'תוארה תקופה')+(what?' — '+what:'')+(details.length?'. פרטים נוספים: '+details.join('; '):'');
  });
  const previousAssessments=clean([C('אבחונים קודמים').length&&choiceText('אבחונים קודמים'),F('אבחונים: שנה וממצאים עיקריים')]);
+ const eatingLabel='הפרעת אכילה (אנורקסיה, בולימיה, אכילה בולמוסית או כל הפרעת אכילה אחרת)';
+ const mentalTreatmentStatus=C('טיפול נפשי')[0]||'';
+ const mentalTreatmentTypes=C('סוג הטיפול');
+ const mentalTreatmentDetail=F('טיפול: מתי ופירוט');
+ const eatingStatus=C(eatingLabel)[0]||'';
+ const eatingDetail=F('הפרעת אכילה: מאיזו שנה, ופירוט אם רוצים');
+ const treatmentNarrative=(label,status,types,detail)=>clean([
+  label+(status==='בעבר'?' בעבר':status==='כיום'?' כיום':''),
+  types&&types.length?'סוג הטיפול: '+types.join(', '):'',
+  detail?'פרטים שנמסרו: '+detail:''
+ ]).join('; ');
+ const priorTreatment=clean([
+  mentalTreatmentStatus==='בעבר'&&treatmentNarrative('טיפול נפשי',mentalTreatmentStatus,mentalTreatmentTypes,mentalTreatmentDetail),
+  eatingStatus==='בעבר'&&treatmentNarrative('הפרעת אכילה',eatingStatus,[],eatingDetail)
+ ]);
+ const currentTreatment=clean([
+  mentalTreatmentStatus==='כיום'&&treatmentNarrative('טיפול נפשי',mentalTreatmentStatus,mentalTreatmentTypes,mentalTreatmentDetail),
+  eatingStatus==='כיום'&&treatmentNarrative('הפרעת אכילה',eatingStatus,[],eatingDetail)
+ ]);
+ const treatmentRows=[];
+ if((mentalTreatmentStatus&&mentalTreatmentStatus!=='לא')||mentalTreatmentTypes.length||mentalTreatmentDetail){
+  const year=yr4_(mentalTreatmentDetail);
+  treatmentRows.push({a:'נפשי',t:mentalTreatmentStatus||'לא צוין',y:year?String(year):'',n:year,d:clean([
+   mentalTreatmentTypes.length&&'סוגי טיפול: '+mentalTreatmentTypes.join(', '),
+   mentalTreatmentDetail&&'פירוט: '+mentalTreatmentDetail
+  ]).join('; ')});
+ }
+ if((eatingStatus&&eatingStatus!=='לא')||eatingDetail){
+  const year=yr4_(eatingDetail);
+  treatmentRows.push({a:'נפשי',t:eatingStatus||'לא צוין',y:year?String(year):'',n:year,d:eatingDetail?'פירוט: '+eatingDetail:''});
+ }
  const gridRows=q=>[...q._e.querySelectorAll('.row.gi')].map(r=>({n:r.dataset.n,v:r.querySelector('input[type=hidden]')?.value||'',w:!!r.querySelector('input[type=checkbox]')?.checked,h:r.querySelector('input[type=text]')?.value?.trim()||''}));
  const gridText=q=>{
   const rows=gridRows(q),skip=!!q._e.querySelector('.skip')?.checked,extra=q._e.querySelector('textarea')?.value?.trim(),filled=rows.filter(r=>r.v||r.w||r.h),
@@ -1092,9 +1129,7 @@ H('מידע מפורט לעיון המאבחן');
   ['הליכים ונכות',Jn([S('הליך מתנהל (תביעה, ועדה, ערר)').includes('כן')&&'הליך מתנהל',S('מוכר/ת עם אחוזי נכות').includes('כן')&&Jn(['נכות'+(V('כמה אחוזי נכות')?' '+V('כמה אחוזי נכות').replace(/%/g,'')+'%':''),Jn(S('אחוזי הנכות הוכרו על ידי')),V('על מה הוכרו (סוג הליקוי)')])])],['רקע פלילי',Jn(S('רקע פלילי').filter(o=>!no(o)))],
   ]);
  H('רקע רפואי');
- const MX=MC.map(m=>({...m,d:''})),ed=S('הפרעת אכילה (אנורקסיה, בולימיה, אכילה בולמוסית או כל הפרעת אכילה אחרת)')[0],edt=V('הפרעת אכילה: מאיזו שנה, ופירוט אם רוצים'),tp=S('טיפול נפשי')[0];
- if(ed&&ed!='לא')MX.push({a:'נפשי',t:'הפרעת אכילה ('+ed+')',y:yr4_(edt)?String(yr4_(edt)):'',n:yr4_(edt),d:edt});
- if(tp&&tp!='לא'){const tt=V('טיפול: מתי ופירוט');MX.push({a:'נפשי',t:'טיפול נפשי '+tp+(S('סוג הטיפול').length?': '+Jn(S('סוג הטיפול')):''),y:yr4_(tt)?String(yr4_(tt)):'',n:yr4_(tt),d:tt})}
+ const MX=MC.map(m=>({...m,d:''})).concat(treatmentRows);
  MX.sort((a,b)=>(b.n||-1)-(a.n||-1));
  MEDY.forEach(l=>{const d=V(l+': פירוט');if(d)MX.push({a:l,t:'פירוט נוסף בתחום',y:'',n:0,d})});
  TB(['שנה','תחום','מצב','פירוט'],MX.map(m=>[m.y,m.a,m.t,m.d]));
