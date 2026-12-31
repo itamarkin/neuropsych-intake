@@ -57,7 +57,7 @@ test('every fixed questionnaire field has a declared route into the summary or a
 test('shared question types have explicit summary collectors', () => {
   assert.match(summary, /q\.k=='g'/, 'Grouped cognitive and daily-function items must be collected.');
   assert.match(summary, /q\.k=='s'/, 'Substance-use questions must be collected.');
-  assert.match(summary, /const medq=qf\('תרופות'\)/, 'Medication rows must be collected.');
+  assert.match(summary, /const medRows=rawTableRows\('תרופות'\)/, 'Medication rows must be collected through the shared table reader.');
   assert.match(summary, /tdata\(\)\.R/, 'Timeline entries must be collected.');
   assert.match(summary, /function summary\(out\)/);
 });
