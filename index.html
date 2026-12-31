@@ -299,7 +299,6 @@ WH(['פירוט (רקע פלילי)'],'רקע פלילי',['תיק פתוח או
 WH(['אם כן: מה נוסה'],'ניסיונות קודמים לטפל בקשיים',['כן']);
 WH(['באילו מסגרות היו ההתאמות?'],'התאמות בבחינות או בלימודים',['תוספת זמן','הקראה','בחינה בעל פה','אחר']);
 WH(['אם לא עובד/ת: ממתי ומדוע'],'מצב תעסוקתי כיום',['לא עובד/ת']);
-WH(['תרופות'],'האם את/ה נוטל/ת תרופות באופן קבוע?',['כן']);
 WH(['סוג הטיפול','טיפול: מתי ופירוט'],'טיפול נפשי',['בעבר','כיום']);
 WH(['הפרעת אכילה: מאיזו שנה, ופירוט אם רוצים'],'הפרעת אכילה (אנורקסיה, בולימיה, אכילה בולמוסית או כל הפרעת אכילה אחרת)',['בעבר','כיום']);
 WH(['סוג הכאב','פירוט ואיפה בגוף','תדירות','רמת כאב טיפוסית (0-10)','רמת כאב בימים הקשים (0-10)','הכאב משפיע על','טיפול בכאב'],'האם יש כאב מתמשך או חוזר?',['כן']);
@@ -312,6 +311,7 @@ function vis(){const a=ALL();a.forEach(q=>{if(!q.when||!q._e)return;const d=a.fi
  const sv=tcards().some(o=>o.ty=='שירות צבאי או לאומי'&&tfull(o)&&o.kd!='לא שירתתי');['פרופיל צבאי','חשיפה'].forEach(l=>{const q=qf(l);if(q&&q._e)q._e.toggleAttribute('data-hide',!sv)})}
 const qf=l=>ALL().find(q=>q.l==l),val=q=>{if(hid(q))return '';const i=q&&q._e&&q._e.querySelector('input,textarea');return i?i.value.trim():''},rawVal=l=>{const q=qf(l),i=q&&q._e&&q._e.querySelector('input,textarea');return i?i.value.trim():''};
 const rawSelections=l=>{const q=qf(l);if(!q||(q.k!='c'&&q.k!='m'))return[];const ins=[...q._e.querySelectorAll('input[type=checkbox],input[type=radio]')];return q.o.filter((o,j)=>ins[j]&&ins[j].checked)};
+const rawTableRows=l=>{const q=qf(l);if(!q||!q._e)return[];return [...q._e.querySelectorAll('.row')].map(row=>[...row.children].filter(c=>c.tagName!=='BUTTON').map(c=>c.tagName==='DIV'?(c.querySelector('input')||{}).value:(c.value||'')).map(v=>String(v||'').trim()).filter(Boolean)).filter(row=>row.length)};
 const $=(t,a,k)=>{const e=document.createElement(t);Object.assign(e,a||{});(k||[]).forEach(x=>e.append(x));return e};
 let uid=0;const AH=/(^|\s)אחר$/,NONE=['אין אף אחד','ללא טיפול'];
 function pill(o,l,cp){const w=$('div',{className:'pg'+(cp?' cg':'')}),h=$('input',{type:'hidden'});h.dataset.l=l;w.append(h);if(l)w.append($('span',{className:'pl',textContent:l+':'}));
@@ -584,6 +584,11 @@ function reviewFlags(){const a=[],S=l=>sels(l),RS=l=>rawSelections(l),V=l=>val(q
  const painStatus=S('האם יש כאב מתמשך או חוזר?')[0],painDetails=[...RS('סוג הכאב'),R('פירוט ואיפה בגוף'),...RS('תדירות'),R('רמת כאב טיפוסית (0-10)'),R('רמת כאב בימים הקשים (0-10)'),...RS('הכאב משפיע על'),...RS('טיפול בכאב')].filter(v=>v!==undefined&&v!==null&&String(v).trim());
  if(painStatus==='לא'&&painDetails.length)a.push('נמסר שאין כאב מתמשך או חוזר, אך נמסרו גם פרטי כאב או טיפול. יש לברר את הסתירה.');
  else if(!painStatus&&painDetails.length)a.push('נמסרו פרטים על כאב, אך לא צוין אם יש כאב מתמשך או חוזר. כדאי לברר.');
+ const medicationStatus=RS('האם את/ה נוטל/ת תרופות באופן קבוע?')[0]||'',medicationRows=rawTableRows('תרופות');
+ const regularMedicationRows=medicationRows.filter(row=>row[4]==='קבוע');
+ const medicationRowsWithoutUse=medicationRows.filter(row=>row.length>0&&!row[4]);
+ if(medicationStatus==='לא'&&regularMedicationRows.length)a.push('נמסר שאין נטילה קבועה של תרופות, אך סומנה לפחות תרופה אחת לשימוש קבוע. יש לברר את הסתירה.');
+ if(!medicationStatus&&medicationRowsWithoutUse.length)a.push('נמסרו פרטי תרופות, אך לא צוין אם השימוש קבוע או לפי צורך. כדאי לברר.');
  const therapy=S('טיפול נפשי').some(x=>x!='לא');if(therapy&&!has('טיפול: מתי ופירוט'))a.push('סומן טיפול נפשי, אך לא צוין מתי או פירוט. כדאי להשלים אם המידע זמין.');
  const eating=S('הפרעת אכילה (אנורקסיה, בולימיה, אכילה בולמוסית או כל הפרעת אכילה אחרת)').some(x=>x!='לא');if(eating&&!has('הפרעת אכילה: מאיזו שנה, ופירוט אם רוצים'))a.push('סומנה הפרעת אכילה, אך לא צוינה תקופה או הערה נוספת.');
  const therapyStatus=RS('טיפול נפשי')[0]||'',therapyTypes=RS('סוג הטיפול'),therapyDetail=R('טיפול: מתי ופירוט');
@@ -1014,7 +1019,7 @@ function summary(out){
   const a=[...q._e.querySelectorAll('input')],status=a[0]?.value;if(!status)return '';
   return q.l+': '+clean([status,status!='מעולם לא'&&a[1]?.value,status!='מעולם לא'&&a[2]?.value]).join(', ')
  }).filter(Boolean);
- const medq=qf('תרופות'),medRows=medq&&medq._e&&!hid(medq)?[...medq._e.querySelectorAll('.row')].map(r=>[...r.children].filter(c=>c.tagName!='BUTTON').map(c=>c.tagName=='DIV'?(c.querySelector('input')||{}).value:c.value).filter(Boolean)).filter(r=>r.some(Boolean)):[];
+ const medRows=rawTableRows('תרופות');
  const medicationStatus=C('האם את/ה נוטל/ת תרופות באופן קבוע?')[0],medicationText=clean([
   medicationStatus=='כן'?'נמסר על נטילת תרופות באופן קבוע':'',
   medicationStatus=='לא'?'נמסר שאין נטילה קבועה של תרופות':'',
