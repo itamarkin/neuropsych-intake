@@ -945,7 +945,8 @@ function summary(out){
   C('חיי חברה').length&&'חיי חברה: '+C('חיי חברה')[0],
   F('שינויים בולטים בתפקוד היומיומי')&&'שינויים בולטים בתפקוד היומיומי: '+F('שינויים בולטים בתפקוד היומיומי')
  ]);
- const extraNotes=ALL().filter(q=>q.l=='יש משהו חשוב שלא שאלנו?').map(q=>val(q)).filter(Boolean);
+ const extraNotesBySection=D.map(([title,qs],index)=>({index,title,values:qs.filter(q=>q.l=='יש משהו חשוב שלא שאלנו?').map(q=>val(q)).filter(Boolean)}));
+ const notesAt=index=>(extraNotesBySection[index]||{}).values||[];
  const opening=[],identity=clean([
   nm,
   F('ארץ לידה')&&G_('יליד','ילידת','יליד/ת')+' '+F('ארץ לידה'),
@@ -967,6 +968,7 @@ function summary(out){
  if(referrer)opening.push('הגורם המפנה שצוין: '+referrer);
  if(F('שם עובד/ת השיקום'))opening.push('עובד/ת השיקום: '+F('שם עובד/ת השיקום'));
  if(qs_)opening.push('מטרת האבחון כפי שנוסחה בשאלון: '+qs_);
+ if(notesAt(1).length)opening.push('הערה נוספת בסעיף סיבת הפנייה: '+notesAt(1).join(' '));
  H('פסקת פתיחה');NP('',opening);
 
  H('רקע אישי, התפתחותי ומשפחתי');
@@ -981,6 +983,7 @@ function summary(out){
  if(service.length)NP('שירות צבאי או לאומי',service);
  if(jobs.length)NP('רקע תעסוקתי',jobs);
  if(otherEvents.length)NP('אירועים ותקופות משמעותיים נוספים',otherEvents);
+ if(notesAt(4).length)NP('הערה נוספת במסלול החיים',notesAt(4));
  if(PRE.length)NP('קשיים שתוארו במסלול החיים לפני מועד תחילת הקשיים הנוכחיים',PRE);
  if(medicalBefore.length)NP('מצבים רפואיים שצוינו לפני מועד תחילת הקשיים',medicalBefore.map(m=>m.a+' — '+m.t+(m.y?' ('+m.y+')':'')));
  if(priorTreatment.length)NP('טיפולים קודמים',priorTreatment);
@@ -1003,6 +1006,7 @@ function summary(out){
  if(medicalDetails.length)NP('פרטים משלימים על המצבים הרפואיים',medicalDetails);
  if(POST.length)NP('שינויים שתוארו במסלול החיים לאחר מועד תחילת הקשיים',POST);
  if(currentTreatment.length)NP('טיפול נפשי או הפרעת אכילה כיום',currentTreatment);
+ if(notesAt(3).length)NP('הערה נוספת בהיסטוריה הרפואית',notesAt(3));
 
  H('אבחונים קודמים');
  if(previousAssessments.length)NP('אבחונים והערכות קודמים',previousAssessments);
@@ -1016,6 +1020,7 @@ function summary(out){
  if(extra)NP('קשיים נוספים',[extra]);
  if(noticed)NP('מי הבחין בקשיים',[noticed]);
  if(coping)NP('דרכי התמודדות',[coping]);
+ if(notesAt(7).length)NP('הערה נוספת על קשיי החשיבה',notesAt(7));
 
  H('סדר יום, מצב כיום ושאיפות');
  if(functioning.length)NP('תפקוד יומיומי ועצמאות',functioning);
@@ -1025,7 +1030,7 @@ function summary(out){
  if(substances.length)NP('שימוש בחומרים',substances);
  const aims=clean([F('רצונות ושאיפות לעתיד')&&'שאיפות לעתיד: '+F('רצונות ושאיפות לעתיד')]);
  if(aims.length)NP('שאיפות ומטרות',aims);
- if(extraNotes.length)NP('מידע נוסף שנמסר',extraNotes);
+ if(notesAt(8).length)NP('הערה נוספת על התפקוד היומיומי',notesAt(8));
  const flags=reviewFlags();
  if(flags.length){H('נקודות להשלמה או לבירור');const ul=$('ul');flags.forEach(x=>ul.append($('li',{textContent:x})));box.append(ul)}
 H('מידע מפורט לעיון המאבחן');
@@ -1070,7 +1075,7 @@ H('מידע מפורט לעיון המאבחן');
  H('תפקוד יומיומי');
  if(!TB(['תחום','פעולה','רמת עצמאות','השתנה'],DY))P('לא סומנו פעולות שדורשות עזרה.');
  KV([['נהיגה',Jn([S('רישיון נהיגה')[0],Jn(S('אם יש בעיות בנהיגה'))])],['חיי חברה',S('חיי חברה')[0]],['שינויים בתפקוד',V('שינויים בולטים בתפקוד היומיומי')],['רצונות ושאיפות',V('רצונות ושאיפות לעתיד')],
-  ['הערות שהנבדק הוסיף',ALL().filter(q=>q.l=='יש משהו חשוב שלא שאלנו?').map(q=>{const i=q._e&&q._e.querySelector('textarea,input');return i&&i.value.trim()}).filter(Boolean).join(' | ')]]);
+  ['הערות נוספות לפי סעיף',D.flatMap(([title,qs])=>qs.filter(q=>q.l=='יש משהו חשוב שלא שאלנו?').map(q=>{const i=q._e&&q._e.querySelector('textarea,input');const v=i&&i.value.trim();return v?title+': '+v:''})).filter(Boolean).join(' | ')]]);
  out.append($('div',{className:'pbk'}),$('h1',{textContent:'חלק ב: תקציר למאבחן'}),$('p',{className:'nt',textContent:'נוצר אוטומטית מתשובות השאלון. התקציר מאורגן לפי מבנה פרק הרקע בתבנית הדוח. הוא שומר את המידע שנמסר; המאבחן יחליט מה לכלול בדוח הסופי. יש לבדוק את הניסוח ואת שיוך מקורות המידע לפני העברה לדוח.'}),box)}
 function mk(){
  const out=document.getElementById('out');out.innerHTML='';
