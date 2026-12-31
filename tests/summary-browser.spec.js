@@ -874,13 +874,16 @@ test('[quality capture] no-pain answer and pain details are flagged without a ne
   }, detail);
   const summary = await makeSummary(page);
   const text = await summary.innerText();
-  expect(text).not.toContain('נמסר שאין כאב מתמשך או חוזר');
+  const negativeStatement = await locateSummaryValue(summary, 'נמסר שאין כאב מתמשך או חוזר');
+  expect(negativeStatement.section).not.toBe('תלונות');
   await expect(summary).toContainText(detail);
+  await expect(summary).toContainText('נמסר שאין כאב מתמשך או חוזר');
   await expect(summary).toContainText('יש לברר את הסתירה');
   await captureSummaryQualityCase(page, summary, testInfo, 'pain-history-conflict', [], {
     negativeChoice: 'לא',
     detail,
-    contradictoryNegativePhrasePresent: text.includes('נמסר שאין כאב מתמשך או חוזר')
+    negativeStatementSection: negativeStatement.section,
+    negativeStatementExcludedFromComplaintNarrative: negativeStatement.section !== 'תלונות'
   });
 });
 
