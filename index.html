@@ -408,7 +408,15 @@ const TT={
 const LANES={s:'לימודים',m:'שירות',w:'עבודה',o:'תקופות אחרות',e:'אירועים',h:'רפואי'},PFX={'הישגים בלימודים':'הישגים: ','השפיע על התפקוד?':'השפעה: '};
 const yok=v=>/^\d{4}$/.test(v)&&+v>=1900&&+v<=NOWY+1,J=(...a)=>a.filter(v=>v&&String(v).trim()).join(', ');
 const GQ=[['sv','שירתת בצבא או בשירות לאומי?',['כן, צבאי','כן, לאומי או אזרחי','לא']],['st','למדת אחרי התיכון?',['כן','לומד/ת היום','לא']],['wk','עבדת?',['עובד/ת היום','עבדתי בעבר','לא עבדתי']]];
-const BY=()=>{const m=(val(qf('תאריך לידה'))||'').match(/\d{4}/);return m?+m[0]:0};
+function parsedBirthDate(){
+ const value=val(qf('תאריך לידה')),match=value.match(/^(\\d{2})\\.(\\d{2})\\.(\\d{4})$/);
+ if(!match)return null;
+ const day=+match[1],month=+match[2],year=+match[3],date=new Date(year,month-1,day);
+ if(date.getFullYear()!==year||date.getMonth()!==month-1||date.getDate()!==day)return null;
+ const today=new Date();today.setHours(0,0,0,0);
+ return date>today?null:date;
+}
+const BY=()=>{const date=parsedBirthDate();return date?date.getFullYear():0};
 function yfmt(o,C){const nil=/^לא /.test(o.kd||'');let yr=nil?'':C.one?(o.y1||''):o.now?(o.y1?'מ-'+o.y1+' ':'')+'עד היום':o.y1&&o.y2?RG(o.y1,o.y2):o.y1?'מ-'+o.y1:o.y2?'עד '+o.y2:'';if(yr&&o.ap)yr='בערך '+yr;return yr}
 function tob(c){const o={_c:c};c.querySelectorAll('[data-k]').forEach(x=>o[x.dataset.k]=x.type=='checkbox'?x.checked:x.value.trim());return o}
 function topen(c,on){if(on)c.parentNode.querySelectorAll('.tc.open').forEach(x=>{if(x!==c)x.classList.remove('open')});c.classList.toggle('open',on);if(on){c._sync();c.scrollIntoView({block:'start',behavior:'smooth'})}}
@@ -565,6 +573,10 @@ function reviewFlags(){const a=[],S=l=>sels(l),V=l=>val(qf(l)),has=l=>!!String(V
  });
  const developmentOptions=S('היריון, לידה והתפתחות'),developmentDetail=V('פירוט');
  if(developmentOptions.includes('אין אף אחד')&&developmentDetail)a.push('סומנה האפשרות ״אין אף אחד״ בהיריון, בלידה ובהתפתחות, אך נמסר גם פירוט. יש לברר את הסתירה.');
+ else if(developmentOptions.includes('לא יודע/ת')&&developmentDetail)a.push('סומנה תשובת ״לא יודע/ת״ בהיריון, בלידה ובהתפתחות, אך נמסר גם פירוט. כדאי לברר את מקור המידע.');
+ const painStatus=S('האם יש כאב מתמשך או חוזר?')[0],painDetails=clean([choiceText('סוג הכאב'),V('פירוט ואיפה בגוף'),S('תדירות')[0],V('רמת כאב טיפוסית (0-10)'),V('רמת כאב בימים הקשים (0-10)'),...S('הכאב משפיע על'),...S('טיפול בכאב')]);
+ if(painStatus==='לא'&&painDetails.length)a.push('נמסר שאין כאב מתמשך או חוזר, אך נמסרו גם פרטי כאב או טיפול. יש לברר את הסתירה.');
+ else if(!painStatus&&painDetails.length)a.push('נמסרו פרטים על כאב, אך לא צוין אם יש כאב מתמשך או חוזר. כדאי לברר.');
  const therapy=S('טיפול נפשי').some(x=>x!='לא');if(therapy&&!has('טיפול: מתי ופירוט'))a.push('סומן טיפול נפשי, אך לא צוין מתי או פירוט. כדאי להשלים אם המידע זמין.');
  const eating=S('הפרעת אכילה (אנורקסיה, בולימיה, אכילה בולמוסית או כל הפרעת אכילה אחרת)').some(x=>x!='לא');if(eating&&!has('הפרעת אכילה: מאיזו שנה, ופירוט אם רוצים'))a.push('סומנה הפרעת אכילה, אך לא צוינה תקופה או הערה נוספת.');
  const therapyStatus=S('טיפול נפשי')[0]||'',therapyTypes=S('סוג הטיפול'),therapyDetail=V('טיפול: מתי ופירוט');
@@ -577,7 +589,7 @@ function reviewFlags(){const a=[],S=l=>sels(l),V=l=>val(qf(l)),has=l=>!!String(V
  const adj=S('התאמות בבחינות או בלימודים').filter(x=>x!='לא'),frames=S('באילו מסגרות היו ההתאמות?').filter(x=>x!='לא');if(adj.length&&!frames.length)a.push('דווחו התאמות, אך לא צוינה המסגרת שבה ניתנו.');if(adj.length&&!timeline.some(o=>['בית ספר יסודי','תיכון','לימודים אחרי התיכון'].includes(o.ty)))a.push('דווחו התאמות בלימודים, אך לא מופיעה תחנת לימודים בציר הזמן. כדאי לוודא שהמידע מתאר את אותה תקופה.');
  const work=timeline.filter(o=>o.ty=='עבודה'),study=timeline.filter(o=>o.ty=='לימודים אחרי התיכון');if(work.some(o=>o.kd=='לא עבדתי')&&work.some(o=>o.kd!='לא עבדתי'))a.push('בציר הזמן סומנה גם תקופה של ״לא עבדתי״ וגם תקופת עבודה. כדאי לבדוק אם הכרטיסים מתארים תקופות שונות או שיש כאן סתירה.');if(S('מצב תעסוקתי כיום').includes('עובד/ת')&&!work.some(o=>o.now||o.en=='עדיין עובד/ת'))a.push('סומן מצב תעסוקתי נוכחי של עבודה, אך לא מופיעה עבודה נוכחית בציר הזמן.');if(S('מצב תעסוקתי כיום').includes('סטודנט/ית')&&!study.some(o=>o.now||o.en=='עדיין לומד/ת'))a.push('סומן מצב של לימודים כיום, אך לא מופיעה תחנת לימודים נוכחית בציר הזמן.');if(S('פסיכומטרי').includes('לא נבחנתי')&&has('ציון פסיכומטרי'))a.push('סומן שלא נבחנת בבחינה הפסיכומטרית, אך הוזן ציון.');
  const ended=timeline.filter(o=>['הפסיק/ה','נשר/ה','שחרור מוקדם','עזב/ה בגלל קשיים או בריאות','פוטר/ה'].includes(o.en));ended.forEach(o=>{if(!o.df&&!o.no&&!o.sp)a.push('בציר הזמן מופיעה הפסקה או עזיבה ב'+o.ty+', ללא סיבה או פירוט. כדאי לברר אם יש מידע נוסף.')});
- const birth=V('תאריך לידה');if(birth){const p=birth.split('.').map(Number);if(p.length===3&&p.every(Number.isFinite)){const [dd,mm,yy]=p,dt=new Date(yy,mm-1,dd);if(dt.getFullYear()!=yy||dt.getMonth()!=mm-1||dt.getDate()!=dd||dt>new Date(new Date().setHours(0,0,0,0)))a.push('תאריך הלידה אינו תקין או נמצא בעתיד. יש לבדוק אותו.')}}
+ const birth=V('תאריך לידה');if(birth&&!parsedBirthDate())a.push('תאריך הלידה אינו תקין או נמצא בעתיד. יש לבדוק אותו.');
  const oa=V('בערך מתי (שנה, אפשר בערך)'),onset=S('מתי התחילו הקשיים שבגללם פנית לאבחון?');if(onset.length&&!oa)a.push('נבחרה תקופה שבה התחילו הקשיים, אך לא צוינה שנה משוערת.');if((onset.length||oa)&&!has('התפקוד לפני שהתחילו הקשיים')&&!has('מהלך הקשיים'))a.push('צוינה תחילת הקשיים, אך חסר תיאור של התפקוד לפני כן או של מהלך הקשיים.');if(S('נוירו-התפתחותי').some(x=>x!='לא')&&!timeline.some(o=>o.ty=='בית ספר יסודי'))a.push('דווח מצב נוירו-התפתחותי, אך אין תחנת בית ספר יסודי בציר הזמן. כדאי לבדוק אם יש מידע מילדות שכדאי לתעד.');
  return [...new Set(a)]}
 function pend(){const d=document.getElementById('pend');d.innerHTML='';const L=D.length-1,miss=D.map((_,i)=>i).filter(i=>i<L&&!touched(i)),flags=reviewFlags();
@@ -759,7 +771,7 @@ const VER='1.2, אוקטובר 2026',MIS=['שם מלא','טלפון','הסיבה
 const missing=()=>MIS.filter(l=>!val(qf(l)));
 const MAR={'רווק/ה':['רווק','רווקה'],'נשוי/אה':['נשוי','נשואה'],'גרוש/ה':['גרוש','גרושה'],'אלמן/ה':['אלמן','אלמנה'],'ידוע/ה בציבור':['ידוע בציבור','ידועה בציבור'],'פרוד/ה':['פרוד','פרודה']};
 const gmar=(v,sx)=>v&&MAR[v]?(sx=='זכר'?MAR[v][0]:sx=='נקבה'?MAR[v][1]:v):v;
-function ageOf(){const v=val(qf('תאריך לידה')),m=v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/),y=BY();if(!y)return '';const n=new Date();let a=n.getFullYear()-y;if(m&&(n.getMonth()+1<+m[2]||(n.getMonth()+1==+m[2]&&n.getDate()<+m[1])))a--;return a}
+function ageOf(){const birth=parsedBirthDate();if(!birth)return '';const today=new Date();let age=today.getFullYear()-birth.getFullYear();if(today.getMonth()<birth.getMonth()||(today.getMonth()===birth.getMonth()&&today.getDate()<birth.getDate()))age--;return age}
 function summary(out){
  const box=$('div',{className:'sumb'}),
   H=t=>box.append($('h3',{textContent:t})),
@@ -828,9 +840,9 @@ function summary(out){
   medicalAtOrAfter=MC.filter(m=>oa&&m.n&&m.n>=oa),
   medicalUndated=MC.filter(m=>!m.n||(!oa&&m.n));
  const devChoice=choiceText('היריון, לידה והתפתחות'),devDetail=F('פירוט'),devParts=[];
- if(devChoice==='אין אף אחד')devParts.push('לא דווח על קשיים או אירועים חריגים בהיריון, בלידה או בהתפתחות המוקדמת');
- else if(devChoice==='לא יודע/ת')devParts.push('הפרטים על ההיריון, הלידה וההתפתחות המוקדמת אינם ידועים');
- else if(devChoice)devParts.push('נמסר על '+devChoice);
+ if(devChoice==='אין אף אחד'&&!devDetail)devParts.push('לא דווח על קשיים או אירועים חריגים בהיריון, בלידה או בהתפתחות המוקדמת');
+ else if(devChoice==='לא יודע/ת'&&!devDetail)devParts.push('הפרטים על ההיריון, הלידה וההתפתחות המוקדמת אינם ידועים');
+ else if(devChoice&&devChoice!=='אין אף אחד'&&devChoice!=='לא יודע/ת')devParts.push('נמסר על '+devChoice);
  if(devDetail)devParts.push(devDetail);
  const siblingCount=F('מספר אחים ואחיות (לא כולל אותך)');
  const birthOrder=F('במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)');
@@ -971,16 +983,18 @@ function summary(out){
  const own=F('במילים שלך: מה הקשיים שאתם מרגישים, ומה הכי מפריע?'),extra=F('קשיים נוספים שלא הופיעו'),
   noticed=C('מי שם לב לקשיים?').length&&'מי שהבחינו בקשיים: '+choiceText('מי שם לב לקשיים?'),
   coping=C('מה עוזר להתמודד?').length&&'דרכי ההתמודדות שצוינו: '+choiceText('מה עוזר להתמודד?');
- const painStatus=C('האם יש כאב מתמשך או חוזר?')[0],pain=clean([
-  painStatus=='כן'?'דווח על כאב מתמשך או חוזר':'',
-  painStatus=='לא'?'נמסר שאין כאב מתמשך או חוזר':'',
-  C('סוג הכאב').length&&'סוג הכאב: '+choiceText('סוג הכאב'),
+ const painStatus=C('האם יש כאב מתמשך או חוזר?')[0],painDetails=clean([
+  choiceText('סוג הכאב')&&'סוג הכאב: '+choiceText('סוג הכאב'),
   F('פירוט ואיפה בגוף'),
-  C('תדירות').length&&'תדירות: '+C('תדירות')[0],
+  C('תדירות')[0]&&'תדירות: '+C('תדירות')[0],
   F('רמת כאב טיפוסית (0-10)')&&'עוצמת הכאב הטיפוסית: '+F('רמת כאב טיפוסית (0-10)')+'/10',
   F('רמת כאב בימים הקשים (0-10)')&&'עוצמת הכאב בימים הקשים: '+F('רמת כאב בימים הקשים (0-10)')+'/10',
-  C('הכאב משפיע על').length&&'השפעת הכאב: '+choiceText('הכאב משפיע על'),
-  C('טיפול בכאב').length&&'טיפול בכאב: '+choiceText('טיפול בכאב')
+  choiceText('הכאב משפיע על')&&'השפעת הכאב: '+choiceText('הכאב משפיע על'),
+  choiceText('טיפול בכאב')&&'טיפול בכאב: '+choiceText('טיפול בכאב')
+ ]),pain=clean([
+  painStatus=='כן'?'דווח על כאב מתמשך או חוזר':'',
+  painStatus=='לא'&&!painDetails.length?'נמסר שאין כאב מתמשך או חוזר':'',
+  ...painDetails
  ]);
  const sleep=clean([
   C('שעות שינה בלילה').length&&'משך השינה: '+C('שעות שינה בלילה')[0]+' שעות בלילה',
