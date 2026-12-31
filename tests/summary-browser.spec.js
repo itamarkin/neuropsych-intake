@@ -186,6 +186,17 @@ async function captureSummaryQualityCase(page, summary, testInfo, scenario, find
   return record;
 }
 
+
+async function selectGridRating(page, questionLabel, itemLabel, rating, worsened = false) {
+  const q = await question(page, questionLabel);
+  const row = q.locator('.row.gi').filter({ has: page.getByText(itemLabel, { exact: true }) });
+  await expect(row, `Grid item not found: ${questionLabel} → ${itemLabel}`).toHaveCount(1);
+  await row.locator(`.pill[data-v="${rating}"]`).click();
+  if (worsened) await row.locator('input[type="checkbox"]').check();
+  const selected = await row.locator('input[type="hidden"]').inputValue();
+  expect(selected, `Grid rating was not saved: ${itemLabel}`).toBe(rating);
+}
+
 async function makeSummary(page) {
   const lastSection = page.locator('#form > section[data-s="10"]');
   const lastHeading = (await lastSection.locator(':scope > h2').innerText()).trim();
@@ -505,7 +516,7 @@ async function addTimelineCard(page, type, values) {
   await card.locator('.tdone').click();
 }
 
-test('[medium dummy] self-report with a partly completed life history produces a coherent six-part summary', async ({ page }) => {
+test('[medium dummy] self-report with a partly completed life history produces a coherent six-part summary', async ({ page }, testInfo) => {
   await openApp(page);
   await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
   await textAnswer(page, 'שם מלא', 'נבדק דמה בינוני');
@@ -546,6 +557,7 @@ test('[medium dummy] self-report with a partly completed life history produces a
   await textAnswer(page, 'תחומי עניין ותחביבים', 'הליכה, קריאה ובישול.');
   await textAnswer(page, 'רצונות ושאיפות לעתיד', 'לחזור לתפקוד בטוח בעבודה ולשמור על עצמאות.');
   const summary = await makeSummary(page);
+  await captureSummaryQualityCase(page, summary, testInfo, 'medium-completion');
   const headings = await summary.locator(':scope > h3').allTextContents();
   const required = ['פסקת פתיחה','רקע אישי, התפתחותי ומשפחתי','אירוע הפגיעה ומהלכה עד היום','אבחונים קודמים','תלונות','סדר יום, מצב כיום ושאיפות'];
   for (const heading of required) expect(headings).toContain(heading);
@@ -554,7 +566,7 @@ test('[medium dummy] self-report with a partly completed life history produces a
   await expect(summary).toContainText('המידע מבוסס על דיווח עצמי');
 });
 
-test('[high-completion dummy] proxy report preserves medical, developmental, timeline, symptom and daily-function details', async ({ page }) => {
+test('[high-completion dummy] proxy report preserves medical, developmental, timeline, symptom and daily-function details', async ({ page }, testInfo) => {
   await openApp(page);
   await selectChoice(page, 'מי ממלא את השאלון?', 'בן/בת משפחה או אדם קרוב');
   await textAnswer(page, 'אם לא המאובחן/ת: שם וקרבה', 'בת זוג');
@@ -623,7 +635,10 @@ test('[high-completion dummy] proxy report preserves medical, developmental, tim
   await selectChoice(page, 'חיי חברה', 'פעם בשבוע');
   await textAnswer(page, 'שינויים בולטים בתפקוד היומיומי', 'זקוקה ליותר תזכורות ועזרה בניהול התורים.');
   await textAnswer(page, 'רצונות ושאיפות לעתיד', 'לחזור בהדרגה לפעילות עצמאית ולחוג שבועי.');
+  await selectGridRating(page, 'קשיי חשיבה ורגש', 'איבוד חוט המחשבה באמצע שיחה', 'לפעמים', true);
+  await selectGridRating(page, 'תפקוד יומיומי', 'ניהול לוח זמנים ופגישות', 'עזרה חלקית', true);
   const summary = await makeSummary(page);
+  await captureSummaryQualityCase(page, summary, testInfo, 'high-completion');
   const headings = await summary.locator(':scope > h3').allTextContents();
   const required = ['פסקת פתיחה','רקע אישי, התפתחותי ומשפחתי','אירוע הפגיעה ומהלכה עד היום','אבחונים קודמים','תלונות','סדר יום, מצב כיום ושאיפות'];
   for (const heading of required) expect(headings).toContain(heading);
