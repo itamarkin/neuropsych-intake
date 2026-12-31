@@ -369,6 +369,9 @@ test('[navigation] a user can move between sections and card questions without l
   const reason = referral.locator('textarea[data-l="הסיבה העיקרית להגעה לאבחון"]');
   await expect(reason).toBeVisible();
   await reason.fill('בירור קשיי זיכרון לאחר אירוע רפואי.');
+  // Text focus hides the navigation controls in the current UI.
+  await reason.evaluate(element => element.blur());
+  await expect(page.locator('#prv')).toBeVisible();
 
   await page.locator('#prv').click();
   await expect(page.locator('#form > section[data-s="0"]')).toHaveClass(/on/);
@@ -384,6 +387,9 @@ test('[navigation] a user can move between sections and card questions without l
   const referralAnswer = referralQuestion.locator('textarea[data-l="מה הייתם רוצים שהאבחון יענה עליו?"]');
   await expect(referralAnswer).toBeVisible();
   await referralAnswer.fill('האם הקושי קשור לפגיעה?');
+  // Leave the text field before using the hidden navigation controls.
+  await referralAnswer.evaluate(element => element.blur());
+  await expect(page.locator('#prv')).toBeVisible();
 
   await page.locator('#prv').click();
   await expect.poll(() => reason.evaluate(el => el.closest('.q').classList.contains('cs'))).toBeTruthy();
