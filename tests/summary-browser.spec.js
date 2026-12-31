@@ -102,9 +102,10 @@ async function selectChoice(page, label, choice) {
   }, choice);
   expect(clicked, `Choice not found: ${label} → ${choice}`).toBeTruthy();
   await expect.poll(() => q.locator('input[type="hidden"]').first().inputValue()).toContain(choice);
-  await expect(q.locator('.pill').evaluateAll((items, wanted) =>
+  const selected = await q.locator('.pill').evaluateAll((items, wanted) =>
     items.some(item => item.dataset.v === wanted && item.classList.contains('on')), choice
-  )).toBeTruthy();
+  );
+  expect(selected, `Choice was not marked selected: ${label} → ${choice}`).toBeTruthy();
 }
 async function makeSummary(page) {
   const lastSection = page.locator('#form > section[data-s="10"]');
