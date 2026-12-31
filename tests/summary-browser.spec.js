@@ -412,12 +412,6 @@ test('[draft] saved answers survive refresh in list and card modes', async ({ pa
   await advanceByNextUntil(page, () => restoredName.isVisible(), 60, 'restored name field in card mode');
   await expect(restoredName).toHaveValue('טיוטה במצב כרטיסיות');
 });
-) });
-  await expect(option, `Choice not found: ${label} → ${choice}`).toBeVisible();
-  await option.click();
-  await expect.poll(() => q.locator('input[type="hidden"]').first().inputValue()).toContain(choice);
-  await expect(option).toHaveClass(/on/);
-}
 
 async function makeSummary(page) {
   const lastSection = page.locator('#form > section[data-s="10"]');
