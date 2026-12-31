@@ -848,8 +848,8 @@ function summary(out){
  const injuryBrief=injuryEvents.map(r=>dateText(r)+(r.kd||'אירוע משמעותי')+(r.nm?': '+r.nm:'')).filter(Boolean);
  const otherEvents=events.filter(r=>!injuryEvents.includes(r)).map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
  const lifeNarrative=r=>{
-  const period=String(r.cells&&r.cells[0]||'').trim();
-  const when=period?'בתקופה '+period.replace(/\s*—\s*/,' עד '):'';
+  const period=String(r.cells&&r.cells[0]||'').replace(/\s*\(גיל.*\)$/,'').trim();
+  const when=period?(period.includes('–')||period.includes('—')?'בשנים '+period.replace(/\s*[–—]\s*/,'–'):'בשנת '+period):'';
   let core='';
   if(r.ty=='בית ספר יסודי'||r.ty=='תיכון'){
    core=G_('למד','למדה','למד/ה')+' '+(r.ty=='בית ספר יסודי'?'בבית ספר יסודי':'בתיכון');
@@ -857,9 +857,12 @@ function summary(out){
    if(r.kd)core+=', במסגרת '+r.kd;
    if(r.rl)core+=', במגמת '+r.rl;
   }else if(r.ty=='לימודים אחרי התיכון'){
-   core=G_('למד','למדה','למד/ה')+' '+(r.kd=='תואר ראשון'?'לתואר ראשון':r.kd=='תואר שני ומעלה'?'לתואר שני ומעלה':r.kd=='מכינה'?'במכינה':r.kd=='קורס או הכשרה מקצועית'?'בקורס או בהכשרה מקצועית':r.kd=='תעודה או הנדסאי'?'לימודי תעודה או הנדסאי':'לימודים אחרי התיכון');
-   if(r.rl)core+=' בתחום '+r.rl;
-   if(r.nm)core+=' ב'+r.nm;
+   if(r.kd=='לא למדתי אחרי התיכון')core=G_('לא למד','לא למדה','לא למד/ה')+' אחרי התיכון';
+   else {
+    core=G_('למד','למדה','למד/ה')+' '+(r.kd=='תואר ראשון'?'לתואר ראשון':r.kd=='תואר שני ומעלה'?'לתואר שני ומעלה':r.kd=='מכינה'?'במכינה':r.kd=='קורס או הכשרה מקצועית'?'בקורס או בהכשרה מקצועית':r.kd=='תעודה או הנדסאי'?'לימודי תעודה או הנדסאי':'לימודים אחרי התיכון');
+    if(r.rl)core+=' ב'+r.rl;
+    if(r.nm)core+=' ב'+r.nm;
+   }
   }else if(r.ty=='שירות צבאי או לאומי'){
    core=r.kd=='לא שירתתי'?G_('לא שירת','לא שירתה','לא שירת/ה')+' במסגרת שירות צבאי או לאומי':r.kd=='צבאי'?G_('שירת','שירתה','שירת/ה')+' בצה״ל':G_('שירת','שירתה','שירת/ה')+(r.kd=='לאומי או אזרחי'?' בשירות לאומי או אזרחי':r.kd?' במסגרת '+r.kd:' בשירות צבאי או לאומי');
    if(r.nm)core+=' ב'+r.nm;
