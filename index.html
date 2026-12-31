@@ -832,6 +832,7 @@ function summary(out){
  const edu=eduRows.map(r=>dateText(r)+r.ty+(detailText(r)?': '+detailText(r):''));
  const eduTop=eduRows.filter(r=>r.ty=='לימודים אחרי התיכון').slice(-1)[0]||eduRows.slice(-1)[0];
  const eduSnapshot=eduTop?dateText(eduTop)+(eduTop.kd||eduTop.ty):'';
+ const currentWork=clean([choiceText('מצב תעסוקתי כיום'),F('אם לא עובד/ת: ממתי ומדוע')]);
  const acad=clean([
   C('בגרות').length&&'תעודת הבגרות: '+choiceText('בגרות'),
   F('ממוצע בגרות')&&'ממוצע הבגרות: '+F('ממוצע בגרות'),
@@ -966,7 +967,7 @@ function summary(out){
  ]);
  if(identity.length)opening.push(identity.join(', '));
  if(eduSnapshot)opening.push('השכלה: '+eduSnapshot);
- if(WT.length)opening.push('מבחינה תעסוקתית: '+WT.join('; '));
+ if(currentWork.length)opening.push('מבחינה תעסוקתית: '+currentWork.join('; '));
  if(injuryEvents.length)opening.push('אירוע הפגיעה המרכזי: '+injuryEvents.map(r=>dateText(r)+(r.kd||'אירוע משמעותי')).join('; '));
  if(MC.length)opening.push('ברקע הרפואי: '+andJ([...new Set(MC.map(m=>m.t))]));
  const disability=C('מוכר/ת עם אחוזי נכות')[0];
