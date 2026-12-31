@@ -356,6 +356,12 @@ test('[navigation] a user can move between sections and card questions without l
   await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
   await textAnswer(page, 'שם מלא', 'בדיקת ניווט');
 
+  // The UI hides navigation while a text field has focus. Leave the field,
+  // then verify that the navigation returns before using it.
+  await page.locator('#form > section[data-s="0"] input[data-l="שם מלא"]').evaluate(element => element.blur());
+  await expect(page.locator('body')).not.toHaveClass(/typ/);
+  await expect(page.locator('#nxt')).toBeVisible();
+
   // Use the visible Next and Previous controls, as a user would.
   await page.locator('#nxt').click();
   const referral = page.locator('#form > section[data-s="1"]');
