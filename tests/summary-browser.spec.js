@@ -127,6 +127,64 @@ async function locateSummaryValue(summary, value) {
   }, value);
 }
 
+
+
+async function captureSummaryQualityCase(page, summary, testInfo, scenario, findings = [], checks = {}) {
+  const inputs = await page.locator('#form').evaluate(root => {
+    const readControl = el => ({
+      type: el.type || el.tagName.toLowerCase(),
+      label: el.closest('label')?.innerText?.trim() || el.getAttribute('aria-label') || '',
+      value: el.type === 'checkbox' || el.type === 'radio' ? null : (el.value ?? ''),
+      checked: el.type === 'checkbox' || el.type === 'radio' ? el.checked : null
+    });
+    return {
+      questions: [...root.querySelectorAll('.q[data-l]')].map(q => ({
+        label: q.dataset.l,
+        controls: [...q.querySelectorAll('input, textarea, select')]
+          .filter(el => !el.closest('.tc'))
+          .map(readControl),
+        selectedPills: [...q.querySelectorAll('.pill.on')]
+          .map(el => el.dataset.v || el.getAttribute('aria-label') || el.innerText.trim()),
+        gridRows: [...q.querySelectorAll('.row.gi')].map(row => ({
+          item: row.dataset.n || '',
+          frequency: row.querySelector('input[type="hidden"]')?.value || '',
+          worsened: !!row.querySelector('input[type="checkbox"]')?.checked,
+          support: row.querySelector('input[type="text"]')?.value || ''
+        }))
+      })),
+      timelineCards: [...root.querySelectorAll('.tc')].map(card => ({
+        title: card.querySelector('.tcs')?.innerText?.trim() || '',
+        fields: [...card.querySelectorAll('[data-k]')].map(el => ({
+          key: el.dataset.k,
+          value: el.type === 'checkbox' ? el.checked : (el.value ?? '')
+        })),
+        selectedPills: [...card.querySelectorAll('.pill.on')]
+          .map(el => el.dataset.v || el.getAttribute('aria-label') || el.innerText.trim())
+      }))
+    };
+  });
+  const output = await summary.evaluate(root => {
+    const sections = [...root.children].filter(el => el.tagName === 'H3').map(heading => {
+      const content = [];
+      let node = heading.nextElementSibling;
+      while (node && node.tagName !== 'H3') {
+        content.push(node.innerText || node.textContent || '');
+        node = node.nextElementSibling;
+      }
+      return { heading: heading.innerText.trim(), text: content.join('\n') };
+    });
+    return { text: root.innerText, html: root.innerHTML, sections };
+  });
+  const record = { scenario, inputs, output, findings, checks };
+  const json = JSON.stringify(record, null, 2);
+  console.log('[SUMMARY_QUALITY_CAPTURE] ' + JSON.stringify(record));
+  await testInfo.attach('summary-quality-' + scenario.replace(/[^a-z0-9-]/gi, '-') + '.json', {
+    body: Buffer.from(json, 'utf8'),
+    contentType: 'application/json'
+  });
+  return record;
+}
+
 async function makeSummary(page) {
   const lastSection = page.locator('#form > section[data-s="10"]');
   const lastHeading = (await lastSection.locator(':scope > h2').innerText()).trim();
@@ -653,4 +711,84 @@ test('[document] detailed answers and tables survive preview, Word export and pr
   await expect(page.locator('#dlg')).toBeVisible();
   await page.locator('#go').click();
   await expect.poll(() => page.evaluate(() => window.__printCalls)).toBe(1);
+});
+
+
+test('[quality capture] concise complaint preserves the reported wording without unsupported interpretation', async ({ page }, testInfo) => {
+  await openApp(page);
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק איכות תלונה');
+  const complaint = 'מאבד חוט מחשבה באמצע שיחה, בעיקר בשיחות ארוכות.';
+  await textAnswer(page, 'במילים שלך: מה הקשיים שאתם מרגישים, ומה הכי מפריע?', complaint);
+  const summary = await makeSummary(page);
+  await expect(summary).toContainText('מאבד חוט מחשבה באמצע שיחה');
+  await expect(summary).toContainText('המידע מבוסס על דיווח עצמי');
+  await expect(summary).not.toContainText('תפקודים ניהוליים');
+  await expect(summary).not.toContainText('זיכרון פרוספקטיבי');
+  await captureSummaryQualityCase(page, summary, testInfo, 'complaint-no-inference', [], {
+    sourceComplaint: complaint,
+    complaintPresent: true,
+    unsupportedCognitiveInterpretationFound: false
+  });
+});
+
+test('[quality capture] household information is retained and its narrative placement is reviewed', async ({ page }, testInfo) => {
+  await openApp(page);
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק איכות מגורים');
+  const household = 'מתגורר עם בת זוג ושני ילדים';
+  await textAnswer(page, 'מתגורר/ת עם', household);
+  const summary = await makeSummary(page);
+  await expect(summary).toContainText(household);
+  const record = await captureSummaryQualityCase(page, summary, testInfo, 'household-placement', [], {
+    sourceHouseholdAnswer: household,
+    answerRetainedSomewhereInSummary: true
+  });
+  const narrativeHeadings = new Set([
+    'פסקת פתיחה',
+    'רקע אישי, התפתחותי ומשפחתי',
+    'אירוע הפגיעה ומהלכה עד היום',
+    'אבחונים קודמים',
+    'תלונות',
+    'סדר יום, מצב כיום ושאיפות'
+  ]);
+  const narrative = record.output.sections
+    .filter(section => narrativeHeadings.has(section.heading))
+    .map(section => section.text)
+    .join('\n');
+  const inNarrative = narrative.includes(household);
+  const inDetailedSection = record.output.text.includes('מגורים') && record.output.text.includes(household);
+  const findings = [];
+  if (!inNarrative && inDetailedSection) {
+    findings.push('HOUSEHOLD_MISSING_FROM_NARRATIVE: התשובה מופיעה במידע המפורט אך לא בשש פסקאות התקציר.');
+  }
+  await captureSummaryQualityCase(page, summary, testInfo, 'household-placement-result', findings, {
+    answerRetainedSomewhereInSummary: true,
+    answerIncludedInNarrative: inNarrative,
+    answerIncludedInDetailedSection: inDetailedSection
+  });
+});
+
+test('[quality capture] contradictory negative family-history choice and free-text detail are surfaced for review', async ({ page }, testInfo) => {
+  await openApp(page);
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק איכות היסטוריה משפחתית');
+  await selectChoice(page, 'היסטוריה במשפחה (הורים, אחים, ילדים)', 'אין אף אחד');
+  const familyDetail = 'סבתא מצד האם אובחנה עם דמנציה בשנות השמונים לחייה.';
+  await textAnswer(page, 'משפחה: מי ומתי', familyDetail);
+  const summary = await makeSummary(page);
+  await expect(summary).toContainText('לא דווח על היסטוריה רפואית או נפשית במשפחה');
+  await expect(summary).toContainText('סבתא מצד האם');
+  const text = await summary.innerText();
+  const contradictionPresent =
+    text.includes('לא דווח על היסטוריה רפואית או נפשית במשפחה') &&
+    text.includes('סבתא מצד האם');
+  const findings = contradictionPresent
+    ? ['CONTRADICTORY_FAMILY_HISTORY: מוצגת שלילה לצד פירוט חיובי של היסטוריה משפחתית. נדרשת הבהרה.']
+    : [];
+  await captureSummaryQualityCase(page, summary, testInfo, 'family-history-conflict', findings, {
+    selectedNegativeChoice: 'אין אף אחד',
+    sourceFamilyDetail: familyDetail,
+    contradictoryStatementsPresent: contradictionPresent
+  });
 });
