@@ -191,10 +191,56 @@ async function selectGridRating(page, questionLabel, itemLabel, rating, worsened
   const q = await question(page, questionLabel);
   const row = q.locator('.row.gi').filter({ has: page.getByText(itemLabel, { exact: true }) });
   await expect(row, `Grid item not found: ${questionLabel} → ${itemLabel}`).toHaveCount(1);
-  await row.locator(`.pill[data-v="${rating}"]`).click();
+  const accordion = q.locator('.acc').filter({ has: row });
+  await expect(accordion, `Grid accordion not found: ${questionLabel} → ${itemLabel}`).toHaveCount(1);
+  if (!(await accordion.evaluate(el => el.classList.contains('open')))) {
+    await accordion.locator('.acch').click();
+  }
+  await expect(row, `Grid row is not visible after opening its accordion: ${itemLabel}`).toBeVisible();
+  const ratingButton = row.locator(`.pill[data-v="${rating}"]`);
+  await expect(ratingButton, `Grid rating is not visible: ${itemLabel} → ${rating}`).toBeVisible();
+  await ratingButton.click();
   if (worsened) await row.locator('input[type="checkbox"]').check();
   const selected = await row.locator('input[type="hidden"]').inputValue();
   expect(selected, `Grid rating was not saved: ${itemLabel}`).toBe(rating);
+}
+
+async function selectMedicationUse(row, value) {
+  const button = row.locator(`button.pill[data-v="${value}"]`);
+  await expect(button, `Medication-use option is not visible: ${value}`).toBeVisible();
+  await button.evaluate(el => {
+    const original = el.onclick;
+    const trace = { handlerPresent: typeof original === 'function', handlerCalls: 0, clickEvents: 0, inputEvents: 0, beforeValue: el.closest('.row')?.querySelector('.pg input[type="hidden"]')?.value ?? null };
+    if (original) {
+      el.onclick = function (...args) {
+        trace.handlerCalls++;
+        return original.apply(this, args);
+      };
+    }
+    el.addEventListener('click', () => { trace.clickEvents++; });
+    const group = el.closest('.pg');
+    group?.addEventListener('input', () => {
+      trace.inputEvents++;
+      trace.valueAtInput = group.querySelector('input[type="hidden"]')?.value ?? null;
+    });
+    el.__testTrace = trace;
+  });
+  await button.click();
+  const trace = await button.evaluate(el => {
+    const group = el.closest('.pg');
+    const hidden = group?.querySelector('input[type="hidden"]');
+    return {
+      ...el.__testTrace,
+      finalValue: hidden?.value ?? null,
+      selectedClass: el.classList.contains('on'),
+      allOptions: [...(group?.querySelectorAll('.pill') || [])].map(item => ({ value: item.dataset.v, selected: item.classList.contains('on') }))
+    };
+  });
+  expect(trace.handlerPresent, `Medication pill has no onclick handler: ${JSON.stringify(trace)}`).toBe(true);
+  expect(trace.clickEvents, `Playwright click did not reach medication pill: ${JSON.stringify(trace)}`).toBe(1);
+  expect(trace.handlerCalls, `Medication pill handler was not called: ${JSON.stringify(trace)}`).toBe(1);
+  expect(trace.finalValue, `Medication value was not retained after click: ${JSON.stringify(trace)}`).toBe(value);
+  expect(trace.selectedClass, `Medication pill was not marked selected: ${JSON.stringify(trace)}`).toBe(true);
 }
 
 async function makeSummary(page) {
@@ -934,7 +980,7 @@ test('[quality capture] medication as-needed details remain available when there
   await fields.nth(1).fill('500 מ״ג');
   await fields.nth(2).fill('כאבי ראש');
   await fields.nth(3).fill('2024');
-  await row.locator('button.pill[data-v="לפי צורך"]').click();
+  await selectMedicationUse(row, 'לפי צורך');
   await expect(row.locator('.pg input[type="hidden"]')).toHaveValue('לפי צורך');
   const summary = await makeSummary(page);
   await expect(summary).toContainText('נמסר שאין נטילה קבועה של תרופות');
@@ -962,7 +1008,7 @@ test('[quality capture] regular medication details conflict with a negative regu
   await fields.nth(1).fill('10 מ״ג');
   await fields.nth(2).fill('יתר לחץ דם');
   await fields.nth(3).fill('2020');
-  await row.locator('button.pill[data-v="קבוע"]').click();
+  await selectMedicationUse(row, 'קבוע');
   await expect(row.locator('.pg input[type="hidden"]')).toHaveValue('קבוע');
   const summary = await makeSummary(page);
   await expect(summary).toContainText('תרופה קבועה');
