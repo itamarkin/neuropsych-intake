@@ -630,6 +630,46 @@ async function addTimelineCard(page, type, values) {
   await card.locator('.tdone').click();
 }
 
+test('[summary prose] personal and family background is prose for male, female and unspecified gender', async ({ page }, testInfo) => {
+  const cases = [
+    { gender: 'זכר', expected: 'יש לו שני אחים ואחיות' },
+    { gender: 'נקבה', expected: 'יש לה שני אחים ואחיות' },
+    { gender: 'אחר', expected: 'במשפחה יש שני אחים ואחיות' }
+  ];
+  for (let i = 0; i < cases.length; i++) {
+    if (i) {
+      await page.reload();
+      await expect(page.locator('#go1')).toBeVisible();
+      await page.locator('#go1').click();
+    } else await openApp(page);
+    await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+    await textAnswer(page, 'שם מלא', 'נבדק/ת רקע משפחתי');
+    await selectChoice(page, 'מין', cases[i].gender);
+    await textAnswer(page, 'מספר אחים ואחיות (לא כולל אותך)', '2');
+    await textAnswer(page, 'במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)', '2');
+    await textAnswer(page, 'מתגורר/ת עם', 'בת זוג ושני ילדים');
+    await textAnswer(page, 'תעסוקת האב', 'נהג');
+    await textAnswer(page, 'תעסוקת האם', 'מורה');
+    await textAnswer(page, 'שנת נישואים', '2011');
+    await selectChoice(page, 'יד דומיננטית', 'ימין');
+    const summary = await makeSummary(page);
+    const narrative = summary.locator('p.narrative').first();
+    const paragraph = await narrative.innerText();
+    expect(paragraph).toContain(cases[i].expected);
+    expect(paragraph).toContain('המגורים הם עם בת זוג ושני ילדים');
+    expect(paragraph).toContain('עיסוק האב הוא נהג');
+    expect(paragraph).toContain('עיסוק האם הוא מורה');
+    expect(paragraph).toContain('הנישואים נערכו בשנת 2011');
+    expect(paragraph).toContain('היד הדומיננטית היא ימין');
+    expect(paragraph).not.toMatch(/\\/);
+    expect(paragraph).not.toMatch(/(\\b\\w+\\b)\\s+\\1/);
+    expect(paragraph).not.toMatch(/undefined|null|false/);
+    if (i === 0) await captureSummaryQualityCase(page, summary, testInfo, 'personal-family-prose-male');
+    if (i === 1) await captureSummaryQualityCase(page, summary, testInfo, 'personal-family-prose-female');
+    if (i === 2) await captureSummaryQualityCase(page, summary, testInfo, 'personal-family-prose-unspecified');
+  }
+});
+
 test('[medium dummy] self-report with a partly completed life history produces a coherent six-part summary', async ({ page }, testInfo) => {
   await openApp(page);
   await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
