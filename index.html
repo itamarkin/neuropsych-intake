@@ -1086,40 +1086,38 @@ function summary(out){
   p.append(document.createTextNode(text));box.append(p);
  };
  const familySentences=[];
- if(siblingCount){
-  const siblingNumbers={'1':'אח או אחות אחד/ת','2':'שני אחים ואחיות','3':'שלושה אחים ואחיות','4':'ארבעה אחים ואחיות','5':'חמישה אחים ואחיות','6':'שישה אחים ואחיות','7':'שבעה אחים ואחיות','8':'שמונה אחים ואחיות','9':'תשעה אחים ואחיות','10':'עשרה אחים ואחיות'};
-  const siblingPhrase=siblingNumbers[String(Number(siblingCount))]||siblingCount+' אחים ואחיות';
-  let t=G_('יש לו','יש לה','יש לנבדק/ת')+' '+siblingPhrase;
-  if(birthOrder){
-   const total=Number(siblingCount)+1,order=Number(birthOrder);
-   const ordinals={1:['הבכור','הבכורה','הבכור/ה'],2:['השני','השנייה','השני/ה'],3:['השלישי','השלישית','השלישי/ת'],4:['הרביעי','הרביעית','הרביעי/ת'],5:['החמישי','החמישית','החמישי/ת'],6:['השישי','השישית','השישי/ת'],7:['השביעי','השביעית','השביעי/ת'],8:['השמיני','השמינית','השמיני/ת'],9:['התשיעי','התשיעית','התשיעי/ת'],10:['העשירי','העשירית','העשירי/ת']};
-   const totals={1:'אחד',2:'שני',3:'שלושה',4:'ארבעה',5:'חמישה',6:'שישה',7:'שבעה',8:'שמונה',9:'תשעה',10:'עשרה'};
-   if(Number.isInteger(order)&&ordinals[order]&&totals[total]){
-    if(order===1)t+=', '+G_('והוא הבכור במשפחה','והיא הבכורה במשפחה','והנבדק/ת הוא/היא הבכור/ה במשפחה');
-    else t+=', '+G_('והוא','והיא','והנבדק/ת')+' '+ordinals[order][sx=='זכר'?0:sx=='נקבה'?1:2]+' מבין '+totals[total]+' ילדים';
-   }else t+=', '+G_('והוא','והיא','והנבדק/ת')+' '+birthOrder+' בסדר הלידה';
+ const siblingN=String(siblingCount||'').trim();
+ if(siblingN){
+  const count=Number(siblingN), siblingWords={1:'אח אחד או אחות אחת',2:'שני אחים ואחיות',3:'שלושה אחים ואחיות',4:'ארבעה אחים ואחיות',5:'חמישה אחים ואחיות',6:'שישה אחים ואחיות',7:'שבעה אחים ואחיות',8:'שמונה אחים ואחיות',9:'תשעה אחים ואחיות',10:'עשרה אחים ואחיות'};
+  if(count===0)familySentences.push('אין אחים או אחיות');
+  else {
+   const siblingPhrase=Number.isInteger(count)&&count>0?(siblingWords[count]||count+' אחים ואחיות'):siblingN+' אחים ואחיות';
+   familySentences.push((sx==='זכר'?'יש לו ':sx==='נקבה'?'יש לה ':'במשפחה יש ')+siblingPhrase);
   }
-  familySentences.push(t);
+  if(birthOrder){
+   const order=Number(birthOrder),ordinals={1:'הראשון',2:'השני',3:'השלישי',4:'הרביעי',5:'החמישי',6:'השישי',7:'השביעי',8:'השמיני',9:'התשיעי',10:'העשירי'};
+   if(order===1&&sx==='זכר')familySentences.push('הוא הבכור במשפחה');
+   else if(order===1&&sx==='נקבה')familySentences.push('היא הבכורה במשפחה');
+   else if(ordinals[order])familySentences.push('מבחינת סדר הלידה, המיקום במשפחה הוא במקום '+ordinals[order]);
+   else familySentences.push('מבחינת סדר הלידה, המיקום במשפחה הוא במקום '+birthOrder);
+  }
  }
  if(children){
-  if(children=='אין ילדים')familySentences.push(G_('אין לו','אין לה','אין לנבדק/ת')+' ילדים');
-  else {
-   const childText=children.replace(/^(\d+)(\s+\(.*\))?$/,'$1 ילדים$2');
-   familySentences.push(G_('יש לו','יש לה','יש לנבדק/ת')+' '+childText);
-  }
+  if(children==='אין ילדים')familySentences.push('אין ילדים');
+  else {const childText=children.replace(/^(\d+)(\s+\(.*\))?$/,'$1 ילדים$2');familySentences.push('במשפחה יש '+childText)}
  }
  const household=F('מתגורר/ת עם');
  if(household){
-  const alreadyPhrased=/^(מתגורר|מתגוררת|גר|גרה)(?:\s|$)/.test(household);
-  familySentences.push(alreadyPhrased?household:G_('מתגורר עם','מתגוררת עם','מתגורר/ת עם')+' '+household);
+  const householdText=household.replace(/^(?:מתגורר\/ת|מתגורר|מתגוררת|גר|גרה)\s+עם\s+/,'').trim();
+  familySentences.push('המגורים הם עם '+householdText);
  }
  if(fatherWork&&motherWork)familySentences.push('עיסוק האב הוא '+fatherWork+', ועיסוק האם הוא '+motherWork);
  else if(fatherWork)familySentences.push('עיסוק האב הוא '+fatherWork);
  else if(motherWork)familySentences.push('עיסוק האם הוא '+motherWork);
- if(marriageYear)familySentences.push(G_('נישא','נישאה','הנבדק/ת נישא/ה')+' בשנת '+marriageYear);
- if(divorceYear)familySentences.push(G_('התגרש','התגרשה','הנבדק/ת התגרש/ה')+' בשנת '+divorceYear);
- if(dominantHand)familySentences.push(G_('ידו הדומיננטית','ידה הדומיננטית','היד הדומיננטית')+' היא '+dominantHand);
- NPG('רקע משפחתי ואישי',familySentences);
+ if(marriageYear)familySentences.push('הנישואים נערכו בשנת '+marriageYear);
+ if(divorceYear)familySentences.push('הגירושים היו בשנת '+divorceYear);
+ if(dominantHand)familySentences.push('היד הדומיננטית היא '+dominantHand);
+ NPG('',familySentences);
  const sensoryDetails=C('ראייה, שמיעה ומוטוריקה').filter(x=>x!=='אין אף אחד').join(', ');
  if(sensoryDetails)NPG('רקע חושי ומוטורי',[sensoryDetails]);
  const languageSentences=[];
