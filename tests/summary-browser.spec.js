@@ -1168,6 +1168,23 @@ test('[summary quality] reason text is introduced neutrally and life-history lab
   expect(narrative).toContain('סיימה את המסגרת');
 });
 
+
+test('[summary quality] medical year from one selected domain detail is retained, but multiple years remain unplaced', async ({ page }) => {
+  await openApp(page);
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק תאריך רפואי');
+  await selectChoice(page, 'מתי התחילו הקשיים שבגללם פנית לאבחון?', 'בשנים האחרונות');
+  await textAnswer(page, 'בערך מתי (שנה, אפשר בערך)', '2022');
+  await selectChoice(page, 'נוירולוגי', 'חבלת ראש או אובדן הכרה');
+  await textAnswer(page, 'נוירולוגי: פירוט', 'תאונת דרכים בשנת 2020.');
+  await selectChoice(page, 'רפואי כללי', 'יתר לחץ דם');
+  await textAnswer(page, 'רפואי כללי: פירוט', 'אובחן בשנת 2018. שינוי בטיפול בשנת 2021.');
+  const summary = await makeSummary(page);
+  await expect(summary).toContainText('נוירולוגי — חבלת ראש או אובדן הכרה (2020)');
+  await expect(summary).toContainText('רפואי כללי — יתר לחץ דם');
+  await expect(summary).not.toContainText('רפואי כללי — יתר לחץ דם (2018)');
+  await expect(summary).toContainText('מצבים רפואיים שמועדם לא צוין');
+});
 test('[summary quality] no rating is not reported as absence of difficulty; explicit no-difficulty is distinct', async ({ page }) => {
   await openApp(page);
   await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
