@@ -1183,8 +1183,10 @@ test('[summary quality] no rating is not reported as absence of difficulty; expl
   await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
   await textAnswer(page, 'שם מלא', 'נבדק שסומן ללא קושי');
   const cognitive = await question(page, 'זיכרון');
+  if (!(await cognitive.locator('.accb').isVisible())) await cognitive.locator('.acch').click();
   await cognitive.locator('.skip').check();
   const daily = await question(page, 'פעולות בסיסיות');
+  if (!(await daily.locator('.accb').isVisible())) await daily.locator('.acch').click();
   await daily.locator('.skip').check();
   summary = await makeSummary(page);
   text = await summary.innerText();
