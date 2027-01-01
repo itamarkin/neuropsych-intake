@@ -603,7 +603,13 @@ function reviewFlags(){const a=[],S=l=>sels(l),RS=l=>rawSelections(l),V=l=>val(q
  const dx=S('אבחונים קודמים').filter(x=>x!='לא');if(dx.length&&!has('אבחונים: שנה וממצאים עיקריים'))a.push('סומנו אבחונים קודמים, אך חסרים השנה או הממצאים העיקריים.');
  const adj=S('התאמות בבחינות או בלימודים').filter(x=>x!='לא'),frames=S('באילו מסגרות היו ההתאמות?').filter(x=>x!='לא');if(adj.length&&!frames.length)a.push('דווחו התאמות, אך לא צוינה המסגרת שבה ניתנו.');if(adj.length&&!timeline.some(o=>['בית ספר יסודי','תיכון','לימודים אחרי התיכון'].includes(o.ty)))a.push('דווחו התאמות בלימודים, אך לא מופיעה תחנת לימודים בציר הזמן. כדאי לוודא שהמידע מתאר את אותה תקופה.');
  const work=timeline.filter(o=>o.ty=='עבודה'),study=timeline.filter(o=>o.ty=='לימודים אחרי התיכון');if(work.some(o=>o.kd=='לא עבדתי')&&work.some(o=>o.kd!='לא עבדתי'))a.push('בציר הזמן סומנה גם תקופה של ״לא עבדתי״ וגם תקופת עבודה. כדאי לבדוק אם הכרטיסים מתארים תקופות שונות או שיש כאן סתירה.');if(S('מצב תעסוקתי כיום').includes('עובד/ת')&&!work.some(o=>o.now||o.en=='עדיין עובד/ת'))a.push('סומן מצב תעסוקתי נוכחי של עבודה, אך לא מופיעה עבודה נוכחית בציר הזמן.');if(S('מצב תעסוקתי כיום').includes('סטודנט/ית')&&!study.some(o=>o.now||o.en=='עדיין לומד/ת'))a.push('סומן מצב של לימודים כיום, אך לא מופיעה תחנת לימודים נוכחית בציר הזמן.');if(S('פסיכומטרי').includes('לא נבחנתי')&&has('ציון פסיכומטרי'))a.push('סומן שלא נבחנת בבחינה הפסיכומטרית, אך הוזן ציון.');
- const ended=timeline.filter(o=>['הפסיק/ה','נשר/ה','שחרור מוקדם','עזב/ה בגלל קשיים או בריאות','פוטר/ה'].includes(o.en));ended.forEach(o=>{if(!o.df&&!o.no&&!o.sp)a.push('בציר הזמן מופיעה הפסקה או עזיבה ב'+o.ty+', ללא סיבה או פירוט. כדאי לברר אם יש מידע נוסף.')});
+ const ended=timeline.filter(o=>['הפסיק/ה','נשר/ה','שחרור מוקדם','עזב/ה בגלל קשיים או בריאות','פוטר/ה'].includes(o.en));
+ ended.forEach(o=>{
+  if(!o.df&&!o.no&&!o.sp){
+   if(o.en==='עזב/ה בגלל קשיים או בריאות')a.push('נבחרה סיבת עזיבה כללית ב'+o.ty+', אך לא נמסר פירוט נוסף. כדאי לברר אם יש מידע נוסף.');
+   else a.push('בציר הזמן מופיעה הפסקה או עזיבה ב'+o.ty+', ללא פירוט נוסף. כדאי לברר אם יש מידע נוסף.');
+  }
+ });
  const birth=V('תאריך לידה');if(birth&&!parsedBirthDate())a.push('תאריך הלידה אינו תקין או נמצא בעתיד. יש לבדוק אותו.');
  const oa=V('בערך מתי (שנה, אפשר בערך)'),onset=S('מתי התחילו הקשיים שבגללם פנית לאבחון?');if(onset.length&&!oa)a.push('נבחרה תקופה שבה התחילו הקשיים, אך לא צוינה שנה משוערת.');if((onset.length||oa)&&!has('התפקוד לפני שהתחילו הקשיים')&&!has('מהלך הקשיים'))a.push('צוינה תחילת הקשיים, אך חסר תיאור של התפקוד לפני כן או של מהלך הקשיים.');if(S('נוירו-התפתחותי').some(x=>x!='לא')&&!timeline.some(o=>o.ty=='בית ספר יסודי'))a.push('דווח מצב נוירו-התפתחותי, אך אין תחנת בית ספר יסודי בציר הזמן. כדאי לבדוק אם יש מידע מילדות שכדאי לתעד.');
  return [...new Set(a)]}
@@ -908,7 +914,10 @@ function summary(out){
   const when=period?(period.includes('עד היום')?'מ-'+period.replace(/^מ-/,'').replace(/\s*עד היום/,' עד היום'):period.includes('–')||period.includes('—')?'בשנים '+period.replace(/\s*[–—]\s*/,'–'):period.startsWith('מ-')?'החל משנת '+period.slice(2):'בשנת '+period):'';
   let core='';
   if(r.ty=='בית ספר יסודי'||r.ty=='תיכון'){
-   core=G_('למד','למדה','למד/ה')+' '+(r.ty=='בית ספר יסודי'?'בבית ספר יסודי':'בתיכון');
+   const schoolType=r.ty=='בית ספר יסודי'?'בית ספר יסודי':'תיכון';
+   const institution=String(r.nm||'').trim();
+   const typePrefix=r.ty=='תיכון'?/^תיכון(?:\s|$)/i:/^(?:בית ספר\s+)?יסודי(?:\s|$)/i;
+   core=G_('למד','למדה','למד/ה')+' ב'+(institution?(typePrefix.test(institution)?institution:schoolType+' '+institution):schoolType);
    if(r.kd)core+=', במסגרת '+r.kd;
    if(r.rl)core+=', במגמת '+r.rl;
   }else if(r.ty=='לימודים אחרי התיכון'){
@@ -926,17 +935,22 @@ function summary(out){
    if(r.rl)core+=' בתפקיד '+r.rl;
    if(r.kd&&r.kd!='לא עבדתי')core+=' '+(r.kd=='משרה מלאה'?'במשרה מלאה':r.kd=='משרה חלקית'?'במשרה חלקית':r.kd=='מזדמנת או משמרות'?'בעבודה מזדמנת או במשמרות':r.kd=='עצמאי/ת'?'כעצמאי/ת':'בהיקף '+r.kd);
   }else return '';
-  if(r.ty=='בית ספר יסודי'||r.ty=='תיכון'){
-   const institution=String(r.nm||'').replace(/^(?:בית ספר\s+)?(?:תיכון|יסודי)\s*/,'').trim();
-   if(institution)core+=' '+institution;
-  }else if(r.ty=='שירות צבאי או לאומי'&&r.nm){
+  if(r.ty=='שירות צבאי או לאומי'&&r.nm){
    let unit=String(r.nm).trim();
    if(r.kd=='לאומי או אזרחי')unit=unit.replace(/^שירות\s+לאומי(?:\s+או\s+אזרחי)?\s*/,'').trim();
    else if(r.kd=='צבאי')unit=unit.replace(/^(?:צה\"ל|צבאי|צבא)\s*/,'').trim();
    if(unit)core+=' במסגרת '+unit;
   }
   const endingMap={'סיים/ה':G_('סיים','סיימה','סיים/ה')+' את המסגרת','עבר/ה בית ספר':G_('עבר','עברה','עבר/ה')+' לבית ספר אחר','נשר/ה':G_('נשר','נשרה','נשר/ה')+' מהמסגרת','שחרור רגיל':G_('השתחרר','השתחררה','השתחרר/ה')+' משירות רגיל','שחרור מוקדם':G_('השתחרר','השתחררה','השתחרר/ה')+' בשחרור מוקדם','עדיין בשירות':G_('משרת','משרתת','משרת/ת')+' כיום','עדיין לומד/ת':G_('לומד','לומדת','לומד/ת')+' כיום','הפסיק/ה':G_('הפסיק','הפסיקה','הפסיק/ה')+' את הלימודים','הפסקה זמנית':G_('הפסיק','הפסיקה','הפסיק/ה')+' את הלימודים באופן זמני','עדיין עובד/ת':G_('עובד','עובדת','עובד/ת')+' כיום','עבר/ה לעבודה אחרת':G_('עבר','עברה','עבר/ה')+' לעבודה אחרת','עזב/ה מרצון':G_('עזב','עזבה','עזב/ה')+' מרצון','פוטר/ה':G_('פוטר','פוטרה','פוטר/ה'),'סיום חוזה או פרויקט':'העבודה הסתיימה עם סיום החוזה או הפרויקט','עזב/ה בגלל קשיים או בריאות':G_('עזב','עזבה','עזב/ה')+' בגלל קשיים או מצב בריאותי'};
-  const outcomes=clean([r.hw&&(PFX[r.C.hl]||'')+r.hw,r.so&&'היבט חברתי: '+r.so,r.gr&&'ציון: '+r.gr,r.en&&endingMap[r.en],r.df&&'קשיים שתוארו: '+r.df.split('|').join(', '),r.sp&&'סיוע שניתן: '+r.sp.split('|').join(', '),r.no]);
+  const outcomes=clean([
+   r.hw&&'ההישגים היו '+r.hw.toLowerCase(),
+   r.so&&'ההיבט החברתי תואר כ'+r.so,
+   r.gr&&'הציון היה '+r.gr,
+   r.en&&endingMap[r.en],
+   r.df&&'קשיים שתוארו: '+r.df.split('|').join(', '),
+   r.sp&&'סיוע שניתן: '+r.sp.split('|').join(', '),
+   r.no
+  ]);
   return [when,core].filter(Boolean).join(', ')+(outcomes.length?'. '+outcomes.join('. '):'');
  };
  const lifeSentences=[...eduRows,...serviceRows,...jobRows].sort((a,b)=>(a.a||0)-(b.a||0)||a.i-b.i).map(lifeNarrative).filter(Boolean);
@@ -1091,15 +1105,15 @@ function summary(out){
   const count=Number(siblingN), siblingWords={1:'אח אחד או אחות אחת',2:'שני אחים ואחיות',3:'שלושה אחים ואחיות',4:'ארבעה אחים ואחיות',5:'חמישה אחים ואחיות',6:'שישה אחים ואחיות',7:'שבעה אחים ואחיות',8:'שמונה אחים ואחיות',9:'תשעה אחים ואחיות',10:'עשרה אחים ואחיות'};
   if(count===0)familySentences.push('אין אחים או אחיות');
   else {
-   const siblingPhrase=Number.isInteger(count)&&count>0?(siblingWords[count]||count+' אחים ואחיות'):siblingN+' אחים ואחיות';
-   familySentences.push((sx==='זכר'?'יש לו ':sx==='נקבה'?'יש לה ':'במשפחה יש ')+siblingPhrase);
+   const siblingPhrase=Number.isInteger(count)&&count>0?(count===1?'אח או אחות אחד/ת':(siblingWords[count]||count+' אחים ואחיות')):siblingN+' אחים ואחיות';
+   familySentences.push(count===1?'במשפחה יש '+siblingPhrase:(sx==='זכר'?'יש לו ':sx==='נקבה'?'יש לה ':'במשפחה יש ')+siblingPhrase);
   }
   if(birthOrder){
    const order=Number(birthOrder),ordinals={1:'הראשון',2:'השני',3:'השלישי',4:'הרביעי',5:'החמישי',6:'השישי',7:'השביעי',8:'השמיני',9:'התשיעי',10:'העשירי'};
    if(order===1&&sx==='זכר')familySentences.push('הוא הבכור במשפחה');
    else if(order===1&&sx==='נקבה')familySentences.push('היא הבכורה במשפחה');
-   else if(ordinals[order])familySentences.push('מבחינת סדר הלידה, המיקום במשפחה הוא במקום '+ordinals[order]);
-   else familySentences.push('מבחינת סדר הלידה, המיקום במשפחה הוא במקום '+birthOrder);
+   else if(ordinals[order])familySentences.push((sx==='זכר'?'הוא במקום ':sx==='נקבה'?'היא במקום ':'מקום ')+ordinals[order]+' בסדר הלידה');
+   else familySentences.push('מקום '+birthOrder+' בסדר הלידה');
   }
  }
  if(children){
@@ -1109,13 +1123,13 @@ function summary(out){
  const household=F('מתגורר/ת עם');
  if(household){
   const householdText=household.replace(/^(?:מתגורר\/ת|מתגורר|מתגוררת|גר|גרה)\s+עם\s+/,'').trim();
-  familySentences.push('המגורים הם עם '+householdText);
+  familySentences.push((sx==='זכר'?'הוא מתגורר עם ':sx==='נקבה'?'היא מתגוררת עם ':'מתגוררים עם ')+householdText);
  }
  if(fatherWork&&motherWork)familySentences.push('עיסוק האב הוא '+fatherWork+', ועיסוק האם הוא '+motherWork);
  else if(fatherWork)familySentences.push('עיסוק האב הוא '+fatherWork);
  else if(motherWork)familySentences.push('עיסוק האם הוא '+motherWork);
- if(marriageYear)familySentences.push('הנישואים נערכו בשנת '+marriageYear);
- if(divorceYear)familySentences.push('הגירושים היו בשנת '+divorceYear);
+ if(marriageYear)familySentences.push((sx==='זכר'?'נישא':sx==='נקבה'?'נישאה':'הנישואים נערכו')+' בשנת '+marriageYear);
+ if(divorceYear)familySentences.push((sx==='זכר'?'התגרש':sx==='נקבה'?'התגרשה':'הגירושים היו')+' בשנת '+divorceYear);
  if(dominantHand)familySentences.push('היד הדומיננטית היא '+dominantHand);
  NPG('',familySentences);
  const sensoryDetails=C('ראייה, שמיעה ומוטוריקה').filter(x=>x!=='אין אף אחד').join(', ');
@@ -1157,29 +1171,29 @@ function summary(out){
  if(currentTreatment.length)NP('טיפול נפשי או הפרעת אכילה כיום',currentTreatment);
  if(notesAt(3).length)NP('הערה נוספת בהיסטוריה הרפואית',notesAt(3));
 
- H('אבחונים קודמים');
- if(previousAssessments.length)NP('אבחונים והערכות קודמים',previousAssessments);
+ const complaintParts=[];
+ if(own)complaintParts.push(['תיאור חופשי של הקשיים',[own]]);
+ if(cognitive.length)complaintParts.push(['תלונות קוגניטיביות',cognitive]);
+ if(emotional.length)complaintParts.push(['תלונות רגשיות והתנהגותיות',emotional]);
+ if(physical.length)complaintParts.push(['תלונות פיזיות',physical]);
+ if(pain.length)complaintParts.push(['כאב',pain]);
+ if(extra)complaintParts.push(['קשיים נוספים',[extra]]);
+ if(noticed)complaintParts.push(['מי הבחין בקשיים',[noticed]]);
+ if(coping)complaintParts.push(['דרכי התמודדות',[coping]]);
+ if(notesAt(7).length)complaintParts.push(['הערה נוספת על קשיי החשיבה',notesAt(7)]);
+ if(previousAssessments.length){H('אבחונים קודמים');NP('אבחונים והערכות קודמים',previousAssessments)}
+ if(complaintParts.length){H('תלונות');complaintParts.forEach(([label,parts])=>NP(label,parts))}
 
- H('תלונות');
- if(own)NP('תיאור חופשי של הקשיים',[own]);
- if(cognitive.length)NP('תלונות קוגניטיביות',cognitive);
- if(emotional.length)NP('תלונות רגשיות והתנהגותיות',emotional);
- if(physical.length)NP('תלונות פיזיות',physical);
- if(pain.length)NP('כאב',pain);
- if(extra)NP('קשיים נוספים',[extra]);
- if(noticed)NP('מי הבחין בקשיים',[noticed]);
- if(coping)NP('דרכי התמודדות',[coping]);
- if(notesAt(7).length)NP('הערה נוספת על קשיי החשיבה',notesAt(7));
-
- H('סדר יום, מצב כיום ושאיפות');
- if(functioning.length)NP('תפקוד יומיומי ועצמאות',functioning);
- if(routine.length)NP('סדר יום, עיסוקים ונהיגה',routine);
- if(medicationText.length)NP('תרופות',medicationText);
- if(sleep.length)NP('שינה',sleep);
- if(substances.length)NP('שימוש בחומרים',substances);
+ const dailyParts=[];
+ if(functioning.length)dailyParts.push(['תפקוד יומיומי ועצמאות',functioning]);
+ if(routine.length)dailyParts.push(['סדר יום, עיסוקים ונהיגה',routine]);
+ if(medicationText.length)dailyParts.push(['תרופות',medicationText]);
+ if(sleep.length)dailyParts.push(['שינה',sleep]);
+ if(substances.length)dailyParts.push(['שימוש בחומרים',substances]);
  const aims=clean([F('רצונות ושאיפות לעתיד')&&'שאיפות לעתיד: '+F('רצונות ושאיפות לעתיד')]);
- if(aims.length)NP('שאיפות ומטרות',aims);
- if(notesAt(8).length)NP('הערה נוספת על התפקוד היומיומי',notesAt(8));
+ if(aims.length)dailyParts.push(['שאיפות ומטרות',aims]);
+ if(notesAt(8).length)dailyParts.push(['הערה נוספת על התפקוד היומיומי',notesAt(8)]);
+ if(dailyParts.length){H('סדר יום, מצב כיום ושאיפות');dailyParts.forEach(([label,parts])=>NP(label,parts))}
  const flags=reviewFlags();
  if(flags.length){H('נקודות להשלמה או לבירור');const ul=$('ul');flags.forEach(x=>ul.append($('li',{textContent:x})));box.append(ul)}
 H('מידע מפורט לעיון המאבחן');
