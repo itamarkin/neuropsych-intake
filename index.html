@@ -827,7 +827,7 @@ function summary(out){
    if(o=='אחר'){const d=[...q._e.querySelectorAll('input[type=text]')].find(x=>x._i===cb[q.o.indexOf('אחר')]&&!x.classList.contains('oy'));t=d&&d.value?d.value:'אחר'}
    let n=yr4_(Y[o]);
    if(!n&&domainYears.length===1&&(selectedMedical.length===1||domainDetail.includes(o)))n=domainYears[0];
-   if(!n)n=eventYearForMedical(t);
+   if(!n&&domainYears.length===0)n=eventYearForMedical(t);
    MC.push({a:l,t,y:n?String(n):'',n})
   })
  });
@@ -1224,7 +1224,7 @@ H('מידע מפורט לעיון המאבחן');
  KV([['קשיים נוספים',V('קשיים נוספים שלא הופיעו')],['מי שם לב',Jn(S('מי שם לב לקשיים?'))],['מה עוזר',Jn(S('מה עוזר להתמודד?'))]]);
  H('תפקוד יומיומי');
  const functioningGroups=ALL().filter(q=>q.k=='g'&&q.s!==S4),functioningRatingsEntered=functioningGroups.some(q=>gridRows(q).some(r=>r.v||r.w)),functioningNoDifficulty=functioningGroups.some(q=>q._e.querySelector('.skip')?.checked);
- if(!TB(['תחום','פעולה','רמת עצמאות','השתנה'],DY)){if(functioningNoDifficulty)P('סומן שאין קושי בתחום התפקוד היומיומי.');else if(functioningRatingsEntered)P('הוזנו דירוגים, אך לא סומנו פעולות שדורשות עזרה.');}
+ if(!TB(['תחום','פעולה','רמת עצמאות','השתנה'],DY)){const noDifficultyAreas=functioningGroups.filter(q=>q._e.querySelector('.skip')?.checked).map(q=>q.l);if(noDifficultyAreas.length)P('סומן שאין קושי בתחום '+noDifficultyAreas.join(' ובתחום ')+'.');else if(functioningRatingsEntered)P('הוזנו דירוגים, אך לא סומנו פעולות שדורשות עזרה.');}
  KV([['נהיגה',Jn([S('רישיון נהיגה')[0],Jn(S('אם יש בעיות בנהיגה'))])],['חיי חברה',S('חיי חברה')[0]],['שינויים בתפקוד',V('שינויים בולטים בתפקוד היומיומי')],['רצונות ושאיפות',V('רצונות ושאיפות לעתיד')],
   ['הערות נוספות לפי סעיף',D.flatMap(([title,qs])=>qs.filter(q=>q.l=='יש משהו חשוב שלא שאלנו?').map(q=>{const i=q._e&&q._e.querySelector('textarea,input');const v=i&&i.value.trim();return v?title+': '+v:''})).filter(Boolean).join(' | ')]]);
  out.append($('div',{className:'pbk'}),$('h1',{textContent:'חלק ב: תקציר למאבחן'}),$('p',{className:'nt',textContent:'נוצר אוטומטית מתשובות השאלון. התקציר מאורגן לפי מבנה פרק הרקע בתבנית הדוח. הוא שומר את המידע שנמסר; המאבחן יחליט מה לכלול בדוח הסופי. יש לבדוק את הניסוח ואת שיוך מקורות המידע לפני העברה לדוח.'}),box)}
