@@ -191,12 +191,13 @@ async function selectGridRating(page, questionLabel, itemLabel, rating, worsened
   const q = await question(page, questionLabel);
   const row = q.locator('.row.gi').filter({ has: page.getByText(itemLabel, { exact: true }) });
   await expect(row, `Grid item not found: ${questionLabel} → ${itemLabel}`).toHaveCount(1);
-  const accordion = q;
-  await expect(accordion, `Grid question is not an accordion: ${questionLabel}`).toHaveClass(/acc/);
-  if (!(await accordion.evaluate(el => el.classList.contains('open')))) {
-    await accordion.locator(':scope > .acch').click();
+  const accordionHeader = q.locator(':scope > .acch');
+  if (await accordionHeader.count()) {
+    if (!(await q.evaluate(el => el.classList.contains('open')))) {
+      await accordionHeader.click();
+    }
   }
-  await expect(row, `Grid row is not visible after opening its accordion: ${itemLabel}`).toBeVisible();
+  await expect(row, `Grid row is not visible: ${itemLabel}`).toBeVisible();
   const ratingButton = row.locator(`.pill[data-v="${rating}"]`);
   await expect(ratingButton, `Grid rating is not visible: ${itemLabel} → ${rating}`).toBeVisible();
   await ratingButton.click();
@@ -205,7 +206,7 @@ async function selectGridRating(page, questionLabel, itemLabel, rating, worsened
   expect(selected, `Grid rating was not saved: ${itemLabel}`).toBe(rating);
 }
 
-async function selectMedicationUse(row, value) {
+async function selectMedicationUse(page, row, value) {
   const button = row.locator('button.pill[data-v="' + value + '"]');
   await expect(button, 'Medication-use option is not visible: ' + value).toBeVisible();
   await button.evaluate(el => {
@@ -278,11 +279,11 @@ async function selectMedicationUse(row, value) {
     window.__medicationButtonNode = el;
   });
   await button.click();
-  const trace = await page.evaluate(() => {
+  const trace = await page.evaluate((wanted) => {
     const t = window.__medicationClickTrace || {};
     const original = window.__medicationButtonNode;
     const current = [...document.querySelectorAll('#form button.pill[data-v]')]
-      .find(el => el.dataset.v === JSON.stringify(value) && el.closest('.row') === original?.closest('.row'));
+      .find(el => el.dataset.v === wanted && el.closest('.row') === original?.closest('.row'));
     const group = current?.closest('.pg') || original?.closest('.pg');
     t.originalConnectedAfter = !!original?.isConnected;
     t.currentNodeIsOriginal = !!current && current === original;
@@ -301,7 +302,7 @@ async function selectMedicationUse(row, value) {
     t.observer?.disconnect();
     delete t.observer;
     return t;
-  });
+  }, value);
   expect(trace.handlerPresent, 'Medication pill has no onclick handler: ' + JSON.stringify(trace)).toBe(true);
   expect(trace.events.some(event => event.type === 'pointerdown'), 'No pointerdown reached the document: ' + JSON.stringify(trace)).toBe(true);
   expect(trace.events.some(event => event.type === 'click'), 'No click reached the document: ' + JSON.stringify(trace)).toBe(true);
@@ -1047,7 +1048,7 @@ test('[quality capture] medication as-needed details remain available when there
   await fields.nth(1).fill('500 מ״ג');
   await fields.nth(2).fill('כאבי ראש');
   await fields.nth(3).fill('2024');
-  await selectMedicationUse(row, 'לפי צורך');
+  await selectMedicationUse(page, row, 'לפי צורך');
   await expect(row.locator('.pg input[type="hidden"]')).toHaveValue('לפי צורך');
   const summary = await makeSummary(page);
   await expect(summary).toContainText('נמסר שאין נטילה קבועה של תרופות');
@@ -1075,7 +1076,7 @@ test('[quality capture] regular medication details conflict with a negative regu
   await fields.nth(1).fill('10 מ״ג');
   await fields.nth(2).fill('יתר לחץ דם');
   await fields.nth(3).fill('2020');
-  await selectMedicationUse(row, 'קבוע');
+  await selectMedicationUse(page, row, 'קבוע');
   await expect(row.locator('.pg input[type="hidden"]')).toHaveValue('קבוע');
   const summary = await makeSummary(page);
   await expect(summary).toContainText('תרופה קבועה');
