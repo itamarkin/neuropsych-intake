@@ -1,0 +1,28 @@
+name: Intake summary browser simulations
+on:
+  push:
+    branches: [main, improve/intake-quality-and-reliability, fix/medication-scroll-jump, fix/summary-quality-logic]
+  pull_request:
+    branches: [main, improve/intake-quality-and-reliability, fix/medication-scroll-jump]
+jobs:
+  browser-simulations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save @playwright/test playwright acorn espree meriyah @babel/parser @swc/core parse5
+      - run: npx playwright install --with-deps chromium
+      - name: Run syntax and startup diagnostics
+        run: node tests/check-inline-script.mjs
+      - name: Run user-flow browser simulations
+        run: npx playwright test tests/summary-browser.spec.js
+      - name: Upload browser test results and summary captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: summary-browser-results-${{ github.run_number }}
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14
