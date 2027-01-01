@@ -1,3 +1,4 @@
+# Summary quality branch validation
 name: Intake summary browser simulations
 on:
   push:
