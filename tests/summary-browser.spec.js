@@ -1168,12 +1168,27 @@ test('[summary quality] reason text is introduced neutrally and life-history lab
   expect(narrative).toContain('סיימה את המסגרת');
 });
 
-test('[summary quality] no rating is not reported as absence of difficulty', async ({ page }) => {
+test('[summary quality] no rating is not reported as absence of difficulty; explicit no-difficulty is distinct', async ({ page }) => {
   await openApp(page);
   await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
   await textAnswer(page, 'שם מלא', 'נבדק ללא דירוגים');
-  const summary = await makeSummary(page);
-  const text = await summary.innerText();
+  let summary = await makeSummary(page);
+  let text = await summary.innerText();
   expect(text).not.toContain('לא סומנו קשיים תכופים');
   expect(text).not.toContain('לא סומנו פעולות שדורשות עזרה');
+
+  await page.reload();
+  await expect(page.locator('#go1')).toBeVisible();
+  await page.locator('#go1').click();
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק שסומן ללא קושי');
+  const cognitive = await question(page, 'זיכרון');
+  await cognitive.locator('.skip').check();
+  const daily = await question(page, 'פעולות בסיסיות');
+  await daily.locator('.skip').check();
+  summary = await makeSummary(page);
+  text = await summary.innerText();
+  expect(text).toContain('לא תואר קושי בפריטים שנבדקו בתחום זה');
+  expect(text).toContain('סומן שאין קושי בתחום התפקוד היומיומי');
+  expect(text).not.toContain('לא סומנו קשיים תכופים');
 });
