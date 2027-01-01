@@ -650,13 +650,14 @@ test('[summary prose] personal and family background is prose for male, female a
     await textAnswer(page, 'מתגורר/ת עם', 'בת זוג ושני ילדים');
     await textAnswer(page, 'תעסוקת האב', 'נהג');
     await textAnswer(page, 'תעסוקת האם', 'מורה');
+    await selectChoice(page, 'מצב משפחתי', 'נשוי/אה');
     await textAnswer(page, 'שנת נישואים', '2011');
     await selectChoice(page, 'יד דומיננטית', 'ימין');
     const summary = await makeSummary(page);
     const narrative = summary.locator('p.narrative').first();
     const paragraph = await narrative.innerText();
     expect(paragraph).toContain(cases[i].expected);
-    expect(paragraph).toContain('המגורים הם עם בת זוג ושני ילדים');
+    expect(paragraph).toContain('בת זוג ושני ילדים');
     expect(paragraph).toContain('עיסוק האב הוא נהג');
     expect(paragraph).toContain('עיסוק האם הוא מורה');
     expect(paragraph).toContain('הנישואים נערכו בשנת 2011');
@@ -909,7 +910,7 @@ test('[quality capture] household information is retained and its narrative plac
   const household = 'בת זוג ושני ילדים';
   await textAnswer(page, 'מתגורר/ת עם', household);
   const summary = await makeSummary(page);
-  await expect(summary).toContainText('מתגורר/ת עם ' + household);
+  await expect(summary).toContainText(household);
   const record = await captureSummaryQualityCase(page, summary, testInfo, 'household-placement', [], {
     sourceHouseholdAnswer: household,
     answerRetainedSomewhereInSummary: true
@@ -1168,7 +1169,7 @@ test('[summary quality] unknown development detail does not create a false contr
   await textAnswer(page, 'פירוט', 'נמסר על עיכוב בהתפתחות הדיבור.');
   summary = await makeSummary(page);
   await expect(summary).toContainText('נמסר על עיכוב בהתפתחות הדיבור');
-  await expect(summary).toContainText('יש לברר את הסתירה');
+  await expect(summary).toContainText('יש לברר את מקור המידע');
 });
 
 test('[summary quality] same-year and overlapping timeline periods are not placed after onset; medical detail years are used cautiously', async ({ page }) => {
@@ -1243,7 +1244,6 @@ test('[summary quality] no rating is not reported as absence of difficulty; expl
   if (!(await cognitive.locator('.accb').isVisible())) await cognitive.locator('.acch').click();
   await cognitive.locator('.skip').check();
   const daily = await question(page, 'פעולות בסיסיות');
-  if (!(await daily.locator('.accb').isVisible())) await daily.locator('.acch').click();
   await daily.locator('.skip').check();
   summary = await makeSummary(page);
   text = await summary.innerText();

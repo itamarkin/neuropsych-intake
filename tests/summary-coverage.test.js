@@ -88,7 +88,7 @@ test('personal, language, education and routine fields use the structured narrat
     assert.ok(summary.includes("F('" + label + "')") || summary.includes("choiceText('" + label + "')"), 'Family field is not collected: ' + label);
   }
   assert.match(summary, /const familySentences=\[\]/);
-  assert.match(summary, /NPG\('רקע משפחתי ואישי',familySentences\)/);
+  assert.match(summary, /NPG\('',familySentences\)/);
   assert.match(summary, /const languageSentences=\[\]/);
   assert.match(summary, /NPG\('רקע לשוני',languageSentences\)/);
   assert.match(summary, /const lifeNarrative=r=>/);
