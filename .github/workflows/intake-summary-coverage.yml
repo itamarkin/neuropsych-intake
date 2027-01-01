@@ -1,9 +1,9 @@
 name: Intake summary coverage
 on:
   push:
-    branches: [main, improve/intake-quality-and-reliability]
+    branches: [main, improve/intake-quality-and-reliability, fix/medication-scroll-jump, fix/summary-quality-logic]
   pull_request:
-    branches: [main]
+    branches: [main, improve/intake-quality-and-reliability, fix/medication-scroll-jump]
 jobs:
   summary-coverage:
     runs-on: ubuntu-latest
