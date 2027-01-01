@@ -1,9 +1,10 @@
+# Summary quality branch validation
 name: Intake summary coverage
 on:
   push:
-    branches: [main, improve/intake-quality-and-reliability]
+    branches: [main, improve/intake-quality-and-reliability, fix/summary-quality-logic]
   pull_request:
-    branches: [main]
+    branches: [main, fix/medication-scroll-jump]
 jobs:
   summary-coverage:
     runs-on: ubuntu-latest

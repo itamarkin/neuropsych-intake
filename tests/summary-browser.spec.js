@@ -630,6 +630,47 @@ async function addTimelineCard(page, type, values) {
   await card.locator('.tdone').click();
 }
 
+test('[summary prose] personal and family background is prose for male, female and unspecified gender', async ({ page }, testInfo) => {
+  const cases = [
+    { gender: 'זכר', expected: 'יש לו שני אחים ואחיות' },
+    { gender: 'נקבה', expected: 'יש לה שני אחים ואחיות' },
+    { gender: 'אחר', expected: 'במשפחה יש שני אחים ואחיות' }
+  ];
+  for (let i = 0; i < cases.length; i++) {
+    if (i) {
+      await page.reload();
+      await expect(page.locator('#go1')).toBeVisible();
+      await page.locator('#go1').click();
+    } else await openApp(page);
+    await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+    await textAnswer(page, 'שם מלא', 'נבדק/ת רקע משפחתי');
+    await selectChoice(page, 'מין', cases[i].gender);
+    await textAnswer(page, 'מספר אחים ואחיות (לא כולל אותך)', '2');
+    await textAnswer(page, 'במקום ה-כמה את/ה בין האחים? (1 = הבכור/ה)', '2');
+    await textAnswer(page, 'מתגורר/ת עם', 'בת זוג ושני ילדים');
+    await textAnswer(page, 'תעסוקת האב', 'נהג');
+    await textAnswer(page, 'תעסוקת האם', 'מורה');
+    await selectChoice(page, 'מצב משפחתי', 'נשוי/אה');
+    await textAnswer(page, 'שנת נישואים', '2011');
+    await selectChoice(page, 'יד דומיננטית', 'ימין');
+    const summary = await makeSummary(page);
+    const narrative = summary.locator('p.narrative').first();
+    const paragraph = await narrative.innerText();
+    expect(paragraph).toContain(cases[i].expected);
+    expect(paragraph).toContain('בת זוג ושני ילדים');
+    expect(paragraph).toContain('עיסוק האב הוא נהג');
+    expect(paragraph).toContain('עיסוק האם הוא מורה');
+    expect(paragraph).toContain('הנישואים נערכו בשנת 2011');
+    expect(paragraph).toContain('היד הדומיננטית היא ימין');
+    expect(paragraph).not.toMatch(/\\/);
+    expect(paragraph).not.toMatch(/(\\b\\w+\\b)\\s+\\1/);
+    expect(paragraph).not.toMatch(/undefined|null|false/);
+    if (i === 0) await captureSummaryQualityCase(page, summary, testInfo, 'personal-family-prose-male');
+    if (i === 1) await captureSummaryQualityCase(page, summary, testInfo, 'personal-family-prose-female');
+    if (i === 2) await captureSummaryQualityCase(page, summary, testInfo, 'personal-family-prose-unspecified');
+  }
+});
+
 test('[medium dummy] self-report with a partly completed life history produces a coherent six-part summary', async ({ page }, testInfo) => {
   await openApp(page);
   await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
@@ -869,7 +910,7 @@ test('[quality capture] household information is retained and its narrative plac
   const household = 'בת זוג ושני ילדים';
   await textAnswer(page, 'מתגורר/ת עם', household);
   const summary = await makeSummary(page);
-  await expect(summary).toContainText('מתגורר/ת עם ' + household);
+  await expect(summary).toContainText(household);
   const record = await captureSummaryQualityCase(page, summary, testInfo, 'household-placement', [], {
     sourceHouseholdAnswer: household,
     answerRetainedSomewhereInSummary: true
@@ -1106,4 +1147,107 @@ test('[quality capture] none plus a positive medical option is flagged without d
     selectedOptions: ['אין אף אחד', 'חבלת ראש או אובדן הכרה'],
     positiveInformationPreserved: (await summary.innerText()).includes('חבלת ראש או אובדן הכרה')
   });
+});
+
+
+test('[summary quality] unknown development detail does not create a false contradiction, while positive detail is flagged', async ({ page }) => {
+  await openApp(page);
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק בדיקת אי-ידיעה');
+  await selectChoice(page, 'היריון, לידה והתפתחות', 'לא יודע/ת');
+  await textAnswer(page, 'פירוט', 'אין מידע זמין על ההתפתחות המוקדמת.');
+  let summary = await makeSummary(page);
+  await expect(summary).toContainText('אין מידע זמין על ההתפתחות המוקדמת');
+  await expect(summary).not.toContainText('יש לברר את הסתירה');
+
+  await page.reload();
+  await expect(page.locator('#go1')).toBeVisible();
+  await page.locator('#go1').click();
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק בדיקת מידע חיובי');
+  await selectChoice(page, 'היריון, לידה והתפתחות', 'לא יודע/ת');
+  await textAnswer(page, 'פירוט', 'נמסר על עיכוב בהתפתחות הדיבור.');
+  summary = await makeSummary(page);
+  await expect(summary).toContainText('נמסר על עיכוב בהתפתחות הדיבור');
+  await expect(summary).toContainText('יש לברר את מקור המידע');
+});
+
+test('[summary quality] same-year and overlapping timeline periods are not placed after onset; medical detail years are used cautiously', async ({ page }) => {
+  await openApp(page);
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק כרונולוגיה');
+  await selectChoice(page, 'מתי התחילו הקשיים שבגללם פנית לאבחון?', 'בשנים האחרונות');
+  await textAnswer(page, 'בערך מתי (שנה, אפשר בערך)', '2021');
+  await selectChoice(page, 'נוירולוגי', 'חבלת ראש או אובדן הכרה');
+  await textAnswer(page, 'נוירולוגי: פירוט', 'תאונת דרכים בשנת 2021 עם אובדן הכרה קצר.');
+  await selectChoice(page, 'רפואי כללי', 'יתר לחץ דם');
+  await textAnswer(page, 'רפואי כללי: פירוט', 'אובחן בשנת 2019.');
+  await addTimelineCard(page, 'עבודה', {y1:'2006',y2:'2021',nm:'מקום עבודה',rl:'עובד',choices:{kd:'משרה מלאה',hw:'טוב',en:'עזב/ה בגלל קשיים או בריאות'}});
+  await addTimelineCard(page, 'אירוע משמעותי', {y1:'2021',nm:'תאונת דרכים',choices:{kd:'תאונה או חבלת ראש',hw:'הרבה'}});
+  const summary = await makeSummary(page);
+  await expect(summary).toContainText('מצבים רפואיים שצוינו לפני מועד תחילת הקשיים');
+  await expect(summary).toContainText('מצבים רפואיים שלא ניתן למקם ביחס לתחילת הקשיים');
+  await expect(summary).toContainText('שינויים במסלול החיים שלא ניתן למקם ביחס לתחילת הקשיים');
+  await expect(summary).not.toContainText('שינויים שתוארו במסלול החיים לאחר מועד תחילת הקשיים');
+});
+
+test('[summary quality] reason text is introduced neutrally and life-history labels are not duplicated', async ({ page }) => {
+  await openApp(page);
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק ניסוח מסלול חיים');
+  const reason = 'מאז תאונת דרכים יש קושי בזיכרון, עייפות וכאבי ראש.';
+  await textAnswer(page, 'הסיבה העיקרית להגעה לאבחון', reason);
+  await selectChoice(page, 'מין', 'נקבה');
+  await addTimelineCard(page, 'תיכון', {y1:'1998',y2:'2001',nm:'תיכון עירוני א',rl:'מדעים',choices:{kd:'עיונית',hw:'ממוצע',en:'סיים/ה'}});
+  await addTimelineCard(page, 'שירות צבאי או לאומי', {y1:'2001',y2:'2003',nm:'שירות לאומי',rl:'מזכירות',choices:{kd:'לאומי או אזרחי',hw:'טוב',en:'שחרור רגיל'}});
+  const summary = await makeSummary(page);
+  await expect(summary).toContainText('סיבת הפנייה כפי שנמסרה: ' + reason);
+  await expect(summary).not.toContainText('הפנייה לאבחון נעשתה על רקע מאז');
+  const narrative = await summary.innerText();
+  expect(narrative).not.toContain('בתיכון בתיכון עירוני א');
+  expect(narrative).not.toContain('בשירות לאומי או אזרחי בשירות לאומי');
+  expect(narrative).toContain('סיימה את המסגרת');
+});
+
+
+test('[summary quality] medical year from one selected domain detail is retained, but multiple years remain unplaced', async ({ page }) => {
+  await openApp(page);
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק תאריך רפואי');
+  await selectChoice(page, 'מתי התחילו הקשיים שבגללם פנית לאבחון?', 'בשנים האחרונות');
+  await textAnswer(page, 'בערך מתי (שנה, אפשר בערך)', '2022');
+  await selectChoice(page, 'נוירולוגי', 'חבלת ראש או אובדן הכרה');
+  await textAnswer(page, 'נוירולוגי: פירוט', 'תאונת דרכים בשנת 2020.');
+  await selectChoice(page, 'רפואי כללי', 'יתר לחץ דם');
+  await textAnswer(page, 'רפואי כללי: פירוט', 'אובחן בשנת 2018. שינוי בטיפול בשנת 2021.');
+  const summary = await makeSummary(page);
+  await expect(summary).toContainText('נוירולוגי — חבלת ראש או אובדן הכרה (2020)');
+  await expect(summary).toContainText('רפואי כללי — יתר לחץ דם');
+  await expect(summary).not.toContainText('רפואי כללי — יתר לחץ דם (2018)');
+  await expect(summary).toContainText('מצבים רפואיים שמועדם לא צוין');
+});
+test('[summary quality] no rating is not reported as absence of difficulty; explicit no-difficulty is distinct', async ({ page }) => {
+  await openApp(page);
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק ללא דירוגים');
+  let summary = await makeSummary(page);
+  let text = await summary.innerText();
+  expect(text).not.toContain('לא סומנו קשיים תכופים');
+  expect(text).not.toContain('לא סומנו פעולות שדורשות עזרה');
+
+  await page.reload();
+  await expect(page.locator('#go1')).toBeVisible();
+  await page.locator('#go1').click();
+  await selectChoice(page, 'מי ממלא את השאלון?', 'המאובחן/ת');
+  await textAnswer(page, 'שם מלא', 'נבדק שסומן ללא קושי');
+  const cognitive = await question(page, 'זיכרון');
+  if (!(await cognitive.locator('.accb').isVisible())) await cognitive.locator('.acch').click();
+  await cognitive.locator('.skip').check();
+  const daily = await question(page, 'פעולות בסיסיות');
+  await daily.locator('.skip').check();
+  summary = await makeSummary(page);
+  text = await summary.innerText();
+  expect(text).toContain('לא תואר קושי בפריטים שנבדקו בתחום זה');
+  expect(text).toContain('סומן שאין קושי בתחום התפקוד היומיומי');
+  expect(text).not.toContain('לא סומנו קשיים תכופים');
 });
