@@ -3,7 +3,7 @@ on:
   push:
     branches: [main, improve/intake-quality-and-reliability, fix/summary-quality-logic]
   pull_request:
-    branches: [main]
+    branches: [main, fix/medication-scroll-jump]
 jobs:
   browser-simulations:
     runs-on: ubuntu-latest
